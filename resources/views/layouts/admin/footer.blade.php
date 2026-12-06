@@ -1,3 +1,3 @@
-<footer class="bg-white rounded shadow p-4 mb-4 mt-4">
-    <p class="mb-0 text-center text-muted">&copy; {{ date('Y') }} {{ config('app.name', 'Laundry') }} - Sistem Informasi Manajemen Laundry</p>
+<footer class="lw-footer">
+    &copy; {{ date('Y') }} {{ config('app.name') === 'Laravel' ? 'Laundry Dhafin' : config('app.name') }} &middot; Sistem Informasi Manajemen Laundry
 </footer>

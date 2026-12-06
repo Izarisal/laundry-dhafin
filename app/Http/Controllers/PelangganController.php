@@ -93,6 +93,7 @@ class PelangganController extends Controller
             'deskripsi_layanan' => ['nullable', 'string', 'max:1000'],
             'total_kilo'        => ['required', 'numeric', 'min:0.1', 'max:999'],
             'status_cucian'     => ['required', Rule::in(Pelanggan::STATUS)],
+            'status_bayar'      => ['required', Rule::in(Pelanggan::STATUS_BAYAR)],
         ], [
             'required'       => ':attribute wajib diisi.',
             'in'             => ':attribute tidak valid.',
@@ -107,6 +108,7 @@ class PelangganController extends Controller
             'nomor_hp'         => 'Nomor HP',
             'total_kilo'       => 'Total kilo',
             'status_cucian'    => 'Status cucian',
+            'status_bayar'     => 'Status pembayaran',
         ]);
     }
 }

@@ -1,95 +1,71 @@
-@php $user = auth()->user(); @endphp
+@php
+    $user  = auth()->user();
+    $brand = config('app.name') === 'Laravel' ? 'Dhafin Laundry' : config('app.name');
 
-{{-- Navbar mobile --}}
-<nav class="navbar navbar-dark navbar-theme-primary px-4 col-12 d-lg-none">
-    <a class="navbar-brand me-lg-5 fw-bold text-white" href="{{ route('dashboard') }}">Laundry</a>
-    <div class="d-flex align-items-center">
-        <button class="navbar-toggler d-lg-none collapsed" type="button" data-bs-toggle="collapse"
-            data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false"
-            aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
-</nav>
+    $icon = [
+        'dash'    => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+        'pesanan' => '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>',
+        'users'   => '<path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75"/>',
+        'user'    => '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+        'pesan'   => '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        'list'    => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+        'plus'    => '<path d="M12 5v14M5 12h14"/>',
+        'home'    => '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    ];
+    $svg = fn ($k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icon[$k] . '</svg>';
 
-<nav id="sidebarMenu" class="sidebar d-lg-block bg-gray-800 text-white collapse" data-simplebar>
-    <div class="sidebar-inner px-4 pt-3">
-        <div class="pb-3 d-none d-lg-block">
-            <h2 class="h5 mb-0">Laundry</h2>
-            <small class="text-gray-400">Halo, {{ $user->name }}</small>
+    // [label, nama route, pola route aktif, ikon]
+    // Item yang route-nya belum ada otomatis tampil nonaktif ("Segera") dan menyala sendiri begitu route-nya dibuat.
+    $menuAdmin = [
+        ['Dashboard',          'admin.dashboard',      'admin.dashboard',      'dash'],
+        ['Data Pesanan',       'pelanggan.index',      'pelanggan.*',          'pesanan'],
+        ['Data Pelanggan',     'akun-pelanggan.index', 'akun-pelanggan.*',     'users'],
+        ['Data User',          'user.index',           'user.*',               'user'],
+        ['Pertanyaan / Pesan', 'pertanyaan.index',     'pertanyaan.*',         'pesan'],
+    ];
+@endphp
+
+<aside id="sidebarMenu" class="lw-sidebar" aria-label="Navigasi dashboard">
+    <a href="{{ $user->homeUrl() }}" class="lw-brand">
+        <span class="lw-brand__mark">
+            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#fff"/><path d="M20 8c5 6.5 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7.5 8-14Z" fill="#1E3A8A"/><circle cx="26.5" cy="12" r="3.2" fill="#F59E0B"/><path d="M15.5 23a4.5 4.5 0 0 0 4 3.8" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        </span>
+        <span class="lw-brand__name">{{ $brand }}<small>LAUNDRY EXPRESS</small></span>
+    </a>
+
+    <div class="lw-nav-label">Menu</div>
+    <ul class="lw-nav">
+        @if ($user->isAdmin())
+            @foreach ($menuAdmin as [$label, $rute, $pola, $ikon])
+                <li>
+                    @if (\Illuminate\Support\Facades\Route::has($rute))
+                        <a href="{{ route($rute) }}" class="{{ request()->routeIs($pola) ? 'is-active' : '' }}" @if (request()->routeIs($pola)) aria-current="page" @endif>{!! $svg($ikon) !!} {{ $label }}</a>
+                    @else
+                        <span class="is-disabled" aria-disabled="true">{!! $svg($ikon) !!} {{ $label }} <em class="lw-soon">Segera</em></span>
+                    @endif
+                </li>
+            @endforeach
+        @else
+            {{-- Halaman pesanan pelanggan memakai layout yang sama; menu admin tidak pernah tampil di sini. --}}
+            <li><a href="{{ route('portal.dashboard') }}">{!! $svg('dash') !!} Dashboard</a></li>
+            <li><a href="{{ route('pesanan.create') }}" class="{{ request()->routeIs('pesanan.create') ? 'is-active' : '' }}">{!! $svg('plus') !!} Buat Pesanan</a></li>
+            <li><a href="{{ route('pesanan.index') }}" class="{{ request()->routeIs('pesanan.index') ? 'is-active' : '' }}">{!! $svg('list') !!} Pesanan Saya</a></li>
+        @endif
+    </ul>
+
+    <div class="lw-nav-label">Lainnya</div>
+    <ul class="lw-nav">
+        <li><a href="{{ url('/home') }}">{!! $svg('home') !!} Landing Page</a></li>
+    </ul>
+
+    <div class="lw-sidebar__foot">
+        <div class="lw-usercard">
+            <span class="lw-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+            <span><strong>{{ $user->name }}</strong><small>{{ $user->isAdmin() ? 'Administrator' : 'Pelanggan' }}</small></span>
         </div>
-
-        <ul class="nav flex-column pt-3 pt-md-0">
-            <li class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <span class="sidebar-icon">
-                        <svg class="icon icon-xs me-2" fill="currentColor" viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"></path>
-                            <path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"></path>
-                        </svg>
-                    </span>
-                    <span class="sidebar-text">Dashboard</span>
-                </a>
-            </li>
-
-            @if ($user->isAdmin())
-                <li class="nav-item {{ request()->routeIs('pelanggan.*') ? 'active' : '' }}">
-                    <a href="{{ route('pelanggan.index') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Transaksi Laundry</span>
-                    </a>
-                </li>
-                <li class="nav-item {{ request()->routeIs('user.*') ? 'active' : '' }}">
-                    <a href="{{ route('user.index') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="currentColor" viewBox="0 0 20 20"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"></path>
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Kelola User</span>
-                    </a>
-                </li>
-            @else
-                <li class="nav-item {{ request()->routeIs('pesanan.create') ? 'active' : '' }}">
-                    <a href="{{ route('pesanan.create') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Buat Pesanan</span>
-                    </a>
-                </li>
-                <li class="nav-item {{ request()->routeIs('pesanan.index') ? 'active' : '' }}">
-                    <a href="{{ route('pesanan.index') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Pesanan Saya</span>
-                    </a>
-                </li>
-            @endif
-
-            <li role="separator" class="dropdown-divider mt-4 mb-3 border-gray-700"></li>
-            <li class="nav-item">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="nav-link btn btn-link text-start w-100 text-danger">
-                        <span class="sidebar-text">Logout</span>
-                    </button>
-                </form>
-            </li>
-        </ul>
+        <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit" class="lw-logout">Keluar</button>
+        </form>
     </div>
-</nav>
+</aside>

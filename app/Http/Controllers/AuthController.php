@@ -32,7 +32,8 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        // Setelah login: admin -> /admin/dashboard, pelanggan -> /pelanggan/dashboard
+        return redirect()->intended($request->user()->homeUrl());
     }
 
     public function showRegister()
@@ -67,7 +68,15 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('success', 'Registrasi berhasil. Selamat datang!');
+        return redirect()->to($user->homeUrl())->with('success', 'Registrasi berhasil. Selamat datang!');
+    }
+
+    /**
+     * Pintu masuk umum /dashboard: kirim user ke halaman sesuai rolenya.
+     */
+    public function home(Request $request)
+    {
+        return redirect()->to($request->user()->homeUrl());
     }
 
     public function logout(Request $request)

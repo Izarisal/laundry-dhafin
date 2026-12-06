@@ -40,6 +40,22 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ADMIN;
     }
 
+    /** Nama route halaman utama sesuai role (admin -> dashboard admin, pelanggan -> portal). */
+    public function homeRoute(): string
+    {
+        return $this->isAdmin() ? 'admin.dashboard' : 'portal.dashboard';
+    }
+
+    public function homeUrl(): string
+    {
+        return route($this->homeRoute());
+    }
+
+    public function notifikasi(): HasMany
+    {
+        return $this->hasMany(Notifikasi::class, 'user_id');
+    }
+
     public function pesanan(): HasMany
     {
         return $this->hasMany(Pelanggan::class, 'user_id');

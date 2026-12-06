@@ -16,10 +16,23 @@ class Pelanggan extends Model
     public const JENIS_LAUNDRY    = ['laundry kiloan', 'laundry satuan', 'laundry express'];
     public const JENIS_PENGERJAAN = ['cuci aja', 'cuci gosok'];
 
-    public const STATUS_DIPROSES      = 'Diproses';
-    public const STATUS_SELESAI       = 'Selesai';
-    public const STATUS_SUDAH_DIAMBIL = 'Sudah Diambil';
-    public const STATUS = [self::STATUS_DIPROSES, self::STATUS_SELESAI, self::STATUS_SUDAH_DIAMBIL];
+    // 5 tahap cucian (urutan = urutan progress stepper di portal pelanggan)
+    public const STATUS_DITERIMA = 'Diterima';
+    public const STATUS_DICUCI   = 'Dicuci';
+    public const STATUS_DISETRIKA = 'Disetrika';
+    public const STATUS_SIAP     = 'Siap Diantar/Diambil';
+    public const STATUS_SELESAI  = 'Selesai';
+    public const STATUS = [
+        self::STATUS_DITERIMA, self::STATUS_DICUCI, self::STATUS_DISETRIKA,
+        self::STATUS_SIAP, self::STATUS_SELESAI,
+    ];
+
+    public const BAYAR_BELUM = 'Belum Dibayar';
+    public const BAYAR_LUNAS = 'Lunas';
+    public const STATUS_BAYAR = [self::BAYAR_BELUM, self::BAYAR_LUNAS];
+
+    // Alamat yang disimpan bila pelanggan memilih antar & ambil sendiri ke outlet
+    public const ALAMAT_OUTLET = 'Antar & ambil sendiri di outlet';
 
     /**
      * Tarif standar (Rupiah per kilo) berdasarkan kombinasi
@@ -36,12 +49,14 @@ class Pelanggan extends Model
         'user_id',
         'nama',
         'alamat',
+        'antar_jemput',
         'jenis_laundry',
         'jenis_pengerjaan',
         'nomor_hp',
         'deskripsi_layanan',
         'total_kilo',
         'status_cucian',
+        'status_bayar',
     ];
 
     protected function casts(): array
@@ -49,7 +64,37 @@ class Pelanggan extends Model
         return [
             'total_kilo'  => 'decimal:2',
             'total_harga' => 'integer',
+            'antar_jemput' => 'boolean',
         ];
+    }
+
+    /** Pesanan yang belum selesai (tampil di tab "Status Cucian"). */
+    public function scopeAktif($query)
+    {
+        return $query->where('status_cucian', '!=', self::STATUS_SELESAI);
+    }
+
+    /** Posisi tahap saat ini, 1-5 (untuk progress stepper). */
+    public function tahapKe(): int
+    {
+        $i = array_search($this->status_cucian, self::STATUS, true);
+
+        return $i === false ? 1 : $i + 1;
+    }
+
+    public function perluSetrika(): bool
+    {
+        return $this->jenis_pengerjaan === 'cuci gosok';
+    }
+
+    public function labelSiap(): string
+    {
+        return $this->antar_jemput ? 'Siap Diantar' : 'Siap Diambil';
+    }
+
+    public function kode(): string
+    {
+        return 'DL-' . str_pad((string) $this->pelanggan_id, 5, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -71,6 +116,14 @@ class Pelanggan extends Model
                 (string) $pesanan->jenis_pengerjaan,
                 $pesanan->total_kilo ?? 0
             );
+        });
+
+        // Setiap kali status cucian berubah (dropdown di dashboard admin, tabel pesanan, atau
+        // form edit) pelanggan pemilik pesanan otomatis mendapat notifikasi baru.
+        static::updated(function (Pelanggan $pesanan) {
+            if ($pesanan->wasChanged('status_cucian')) {
+                Notifikasi::dariStatusPesanan($pesanan);
+            }
         });
     }
 
