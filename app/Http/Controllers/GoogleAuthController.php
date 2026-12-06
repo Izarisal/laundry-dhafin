@@ -42,7 +42,7 @@ class GoogleAuthController extends Controller
 
             Auth::login($user);
 
-            return redirect()->intended('/dashboard');
+            return redirect()->intended($user->homeUrl());
 
         } catch (Exception $e) {
             // Jika ingin melihat pesan error aslinya sementara waktu, ubah return redirect ini menjadi:

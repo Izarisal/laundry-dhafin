@@ -20,8 +20,10 @@ class CekRole
             return redirect()->route('login');
         }
 
+        // Role tidak cocok: arahkan ke halaman milik role-nya sendiri (bukan 403 kosong).
         if (! in_array($user->role, $roles, true)) {
-            abort(403, 'Anda tidak memiliki hak akses ke halaman ini.');
+            return redirect()->route($user->homeRoute())
+                ->with('error', 'Halaman itu bukan untuk akun Anda, jadi kami arahkan ke halaman Anda.');
         }
 
         return $next($request);

@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') - {{ config('app.name', 'Laundry') }}</title>
+    <title>@yield('title', 'Dashboard') - {{ config('app.name') === 'Laravel' ? 'Laundry Dhafin' : config('app.name') }}</title>
 
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets-admin/img/favicon/favicon-32x32.png') }}">
 
@@ -14,16 +14,19 @@
 
 <body>
     @include('layouts.admin.sidebar')
+    <div class="lw-overlay" id="lwOverlay" aria-hidden="true"></div>
 
-    <main class="content">
+    <div class="lw-main">
         @include('layouts.admin.header')
 
-        @include('layouts.admin.alerts')
+        <main class="lw-content" id="main">
+            @include('layouts.admin.alerts')
 
-        @yield('content')
+            @yield('content')
+        </main>
 
         @include('layouts.admin.footer')
-    </main>
+    </div>
 
     @include('layouts.admin.js')
     @stack('scripts')

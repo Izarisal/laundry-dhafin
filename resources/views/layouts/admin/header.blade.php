@@ -1,33 +1,28 @@
-<nav class="navbar navbar-top navbar-expand navbar-dashboard navbar-dark ps-0 pe-2 pb-0">
-    <div class="container-fluid px-0">
-        <div class="d-flex justify-content-between w-100">
-            <div class="d-flex align-items-center">
-                <span class="fw-bold text-gray-700 d-none d-md-inline">Sistem Informasi Laundry</span>
+@php $u = auth()->user(); @endphp
+<header class="lw-topbar">
+    <div class="d-flex align-items-center gap-3">
+        <button type="button" class="lw-burger" data-lw-nav-toggle aria-label="Buka menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h1 class="lw-topbar__title">@yield('title', 'Dashboard')</h1>
+    </div>
+
+    <div class="dropdown">
+        <a class="d-flex align-items-center gap-2 text-decoration-none" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="lw-chip {{ $u->isAdmin() ? 'lw-chip--admin' : 'lw-chip--pelanggan' }} d-none d-sm-inline-flex">{{ $u->role }}</span>
+            <span class="lw-avatar">{{ mb_strtoupper(mb_substr($u->name, 0, 1)) }}</span>
+        </a>
+        <div class="dropdown-menu dropdown-menu-end mt-2">
+            <div class="px-3 py-2">
+                <div class="fw-bold">{{ $u->name }}</div>
+                <div class="small text-muted">{{ $u->email }}</div>
             </div>
-            <ul class="navbar-nav align-items-center">
-                <li class="nav-item dropdown ms-lg-3">
-                    <a class="nav-link dropdown-toggle pt-1 px-0" href="#" role="button" data-bs-toggle="dropdown"
-                        aria-expanded="false">
-                        <div class="media d-flex align-items-center">
-                            <div class="media-body ms-2 text-dark align-items-center d-none d-lg-block">
-                                <span class="mb-0 font-small fw-bold text-gray-900">{{ auth()->user()->name }}</span>
-                                <span class="badge bg-{{ auth()->user()->isAdmin() ? 'danger' : 'info' }} ms-1">
-                                    {{ auth()->user()->role }}
-                                </span>
-                            </div>
-                            <span class="d-lg-none fw-bold">{{ auth()->user()->name }}</span>
-                        </div>
-                    </a>
-                    <div class="dropdown-menu dashboard-dropdown dropdown-menu-end mt-2 py-1">
-                        <span class="dropdown-item font-small text-muted">{{ auth()->user()->email }}</span>
-                        <div role="separator" class="dropdown-divider my-1"></div>
-                        <form action="{{ route('logout') }}" method="POST">
-                            @csrf
-                            <button type="submit" class="dropdown-item fw-bold text-danger">Logout</button>
-                        </form>
-                    </div>
-                </li>
-            </ul>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="{{ url('/home') }}">🏠 Lihat landing page</a>
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit" class="dropdown-item fw-bold text-danger">Keluar</button>
+            </form>
         </div>
     </div>
-</nav>
+</header>

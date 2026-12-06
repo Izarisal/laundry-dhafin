@@ -1,95 +1,48 @@
-@php $user = auth()->user(); @endphp
+@php
+    $user  = auth()->user();
+    $brand = config('app.name') === 'Laravel' ? 'Laundry Dhafin' : config('app.name');
+    $icon = [
+        'dash'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10"/>',
+        'list'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+        'users' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 10a4 4 0 100-8 4 4 0 000 8zM21 20v-2a4 4 0 00-3-3.87M16 2.13a4 4 0 010 7.75"/>',
+        'plus'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>',
+        'home'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+    ];
+    $svg = fn ($k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' . $icon[$k] . '</svg>';
+@endphp
 
-{{-- Navbar mobile --}}
-<nav class="navbar navbar-dark navbar-theme-primary px-4 col-12 d-lg-none">
-    <a class="navbar-brand me-lg-5 fw-bold text-white" href="{{ route('dashboard') }}">Laundry</a>
-    <div class="d-flex align-items-center">
-        <button class="navbar-toggler d-lg-none collapsed" type="button" data-bs-toggle="collapse"
-            data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false"
-            aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
-</nav>
+<aside id="sidebarMenu" class="lw-sidebar" aria-label="Navigasi dashboard">
+    <a href="{{ route('admin.dashboard') }}" class="lw-brand">
+        <span class="lw-brand__mark">🫧</span>
+        <span class="lw-brand__name">{{ $brand }}<small>LAUNDRY EXPRESS</small></span>
+    </a>
 
-<nav id="sidebarMenu" class="sidebar d-lg-block bg-gray-800 text-white collapse" data-simplebar>
-    <div class="sidebar-inner px-4 pt-3">
-        <div class="pb-3 d-none d-lg-block">
-            <h2 class="h5 mb-0">Laundry</h2>
-            <small class="text-gray-400">Halo, {{ $user->name }}</small>
+    <div class="lw-nav-label">Menu</div>
+    <ul class="lw-nav">
+        <li><a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}">{!! $svg('dash') !!} Dashboard</a></li>
+
+        @if ($user->isAdmin())
+            <li><a href="{{ route('pelanggan.index') }}" class="{{ request()->routeIs('pelanggan.*') ? 'is-active' : '' }}">{!! $svg('list') !!} Data Pesanan</a></li>
+            <li><a href="{{ route('user.index') }}" class="{{ request()->routeIs('user.*') ? 'is-active' : '' }}">{!! $svg('users') !!} Data User / Staff</a></li>
+        @else
+            <li><a href="{{ route('pesanan.create') }}" class="{{ request()->routeIs('pesanan.create') ? 'is-active' : '' }}">{!! $svg('plus') !!} Buat Pesanan</a></li>
+            <li><a href="{{ route('pesanan.index') }}" class="{{ request()->routeIs('pesanan.index') ? 'is-active' : '' }}">{!! $svg('list') !!} Pesanan Saya</a></li>
+        @endif
+    </ul>
+
+    <div class="lw-nav-label">Lainnya</div>
+    <ul class="lw-nav">
+        <li><a href="{{ url('/home') }}">{!! $svg('home') !!} Landing Page</a></li>
+    </ul>
+
+    <div class="lw-sidebar__foot">
+        <div class="lw-usercard">
+            <span class="lw-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+            <span><strong>{{ $user->name }}</strong><small>{{ $user->isAdmin() ? 'Administrator' : 'Pelanggan' }}</small></span>
         </div>
-
-        <ul class="nav flex-column pt-3 pt-md-0">
-            <li class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <span class="sidebar-icon">
-                        <svg class="icon icon-xs me-2" fill="currentColor" viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"></path>
-                            <path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"></path>
-                        </svg>
-                    </span>
-                    <span class="sidebar-text">Dashboard</span>
-                </a>
-            </li>
-
-            @if ($user->isAdmin())
-                <li class="nav-item {{ request()->routeIs('pelanggan.*') ? 'active' : '' }}">
-                    <a href="{{ route('pelanggan.index') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Transaksi Laundry</span>
-                    </a>
-                </li>
-                <li class="nav-item {{ request()->routeIs('user.*') ? 'active' : '' }}">
-                    <a href="{{ route('user.index') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="currentColor" viewBox="0 0 20 20"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"></path>
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Kelola User</span>
-                    </a>
-                </li>
-            @else
-                <li class="nav-item {{ request()->routeIs('pesanan.create') ? 'active' : '' }}">
-                    <a href="{{ route('pesanan.create') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Buat Pesanan</span>
-                    </a>
-                </li>
-                <li class="nav-item {{ request()->routeIs('pesanan.index') ? 'active' : '' }}">
-                    <a href="{{ route('pesanan.index') }}" class="nav-link">
-                        <span class="sidebar-icon">
-                            <svg class="icon icon-xs me-2" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        </span>
-                        <span class="sidebar-text">Pesanan Saya</span>
-                    </a>
-                </li>
-            @endif
-
-            <li role="separator" class="dropdown-divider mt-4 mb-3 border-gray-700"></li>
-            <li class="nav-item">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="nav-link btn btn-link text-start w-100 text-danger">
-                        <span class="sidebar-text">Logout</span>
-                    </button>
-                </form>
-            </li>
-        </ul>
+        <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit" class="lw-logout w-100" style="border:2px solid var(--lw-ink);border-radius:999px;padding:.55rem;font-weight:700;">Keluar</button>
+        </form>
     </div>
-</nav>
+</aside>

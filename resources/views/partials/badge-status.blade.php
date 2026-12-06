@@ -1,9 +1,9 @@
 @php
-    $warna = match ($status) {
-        'Diproses'      => 'warning',
-        'Selesai'       => 'success',
-        'Sudah Diambil' => 'secondary',
-        default         => 'dark',
+    $kelas = match ($status) {
+        'Diterima', 'Dicuci', 'Disetrika' => 'lw-badge--proses',
+        'Siap Diantar/Diambil'            => 'lw-badge--selesai',
+        'Selesai'                         => 'lw-badge--diambil',
+        default                           => 'lw-badge--lain',
     };
 @endphp
-<span class="badge bg-{{ $warna }}">{{ $status }}</span>
+<span class="lw-badge {{ $kelas }}">{{ $status }}</span>

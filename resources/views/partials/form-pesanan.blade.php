@@ -24,10 +24,19 @@
             <label for="status_cucian" class="form-label">Status Cucian</label>
             <select id="status_cucian" name="status_cucian" class="form-select @error('status_cucian') is-invalid @enderror" required>
                 @foreach (\App\Models\Pelanggan::STATUS as $s)
-                    <option value="{{ $s }}" @selected($val('status_cucian', 'Diproses') === $s)>{{ $s }}</option>
+                    <option value="{{ $s }}" @selected($val('status_cucian', 'Diterima') === $s)>{{ $s }}</option>
                 @endforeach
             </select>
             @error('status_cucian')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="status_bayar" class="form-label">Status Pembayaran</label>
+            <select id="status_bayar" name="status_bayar" class="form-select @error('status_bayar') is-invalid @enderror" required>
+                @foreach (\App\Models\Pelanggan::STATUS_BAYAR as $b)
+                    <option value="{{ $b }}" @selected($val('status_bayar', 'Belum Dibayar') === $b)>{{ $b }}</option>
+                @endforeach
+            </select>
+            @error('status_bayar')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
     @endif
 
