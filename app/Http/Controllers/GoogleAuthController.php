@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Str;
 use Exception;
+use Illuminate\Support\Facades\Log;
 
 class GoogleAuthController extends Controller
 {
@@ -40,14 +41,16 @@ class GoogleAuthController extends Controller
                 ]);
             }
 
-            Auth::login($user);
+            Auth::login($user, true);
+            request()->session()->regenerate();
 
             return redirect()->intended($user->homeUrl());
 
         } catch (Exception $e) {
-            // Jika ingin melihat pesan error aslinya sementara waktu, ubah return redirect ini menjadi:
-            dd($e->getMessage());
-            return redirect('/login')->with('error', 'Gagal login menggunakan Google: ' . $e->getMessage());
+            // Detail error hanya masuk log; pengguna cukup melihat pesan umum.
+            Log::warning('Login Google gagal: ' . $e->getMessage());
+
+            return redirect()->route('login')->with('error', 'Gagal masuk dengan Google. Silakan coba lagi atau gunakan email & password.');
         }
     }
 }

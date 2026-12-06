@@ -18,7 +18,7 @@
                 <div class="small text-muted">{{ $u->email }}</div>
             </div>
             <div class="dropdown-divider"></div>
-            <a class="dropdown-item" href="{{ url('/home') }}">🏠 Lihat landing page</a>
+            <a class="dropdown-item" href="{{ url('/home') }}">Lihat landing page</a>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit" class="dropdown-item fw-bold text-danger">Keluar</button>

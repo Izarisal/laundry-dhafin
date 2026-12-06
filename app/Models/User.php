@@ -51,6 +51,11 @@ class User extends Authenticatable
         return route($this->homeRoute());
     }
 
+    public function notifikasi(): HasMany
+    {
+        return $this->hasMany(Notifikasi::class, 'user_id');
+    }
+
     public function pesanan(): HasMany
     {
         return $this->hasMany(Pelanggan::class, 'user_id');

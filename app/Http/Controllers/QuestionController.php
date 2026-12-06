@@ -2,32 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pertanyaan;
 use Illuminate\Http\Request;
 
+/**
+ * Sisi publik form pertanyaan di landing page. Pengelolaan oleh admin ada di PertanyaanController.
+ */
 class QuestionController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        // dd($request->all());
         $data = $request->validate([
             'nama' => 'required|max:10',
             'email' => ['required', 'email'],
@@ -37,38 +21,20 @@ class QuestionController extends Controller
             'email.email' => 'Email Tidak valid'
         ]);
 
+        Pertanyaan::create($data + ['status' => Pertanyaan::STATUS_BARU]);
+
+        // Post-Redirect-Get: refresh halaman terima kasih tidak menyimpan pertanyaan dua kali.
+        return redirect()->route('question.thanks')->with('pertanyaan_terkirim', $data);
+    }
+
+    public function thanks(Request $request)
+    {
+        $data = $request->session()->get('pertanyaan_terkirim');
+
+        if (! $data) {
+            return redirect()->route('home');
+        }
+
         return view('home-question-respon', $data);
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
     }
 }

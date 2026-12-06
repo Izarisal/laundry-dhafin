@@ -52,6 +52,7 @@
                 <span class="font-display text-lg font-bold text-navy">{{ $brand }}</span>
             </a>
             <div class="flex items-center gap-2">
+                @include('pelanggan._notif-bell')
                 <div class="hidden sm:block"><a href="{{ route('home') }}" class="btn btn-line">Beranda</a></div>
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
@@ -338,6 +339,8 @@
         document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkan(); });
     })();
     </script>
+
+    @include('partials.notif-permission-modal')
 </body>
 
 </html>

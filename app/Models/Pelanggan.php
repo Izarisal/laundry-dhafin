@@ -117,6 +117,14 @@ class Pelanggan extends Model
                 $pesanan->total_kilo ?? 0
             );
         });
+
+        // Setiap kali status cucian berubah (dropdown di dashboard admin, tabel pesanan, atau
+        // form edit) pelanggan pemilik pesanan otomatis mendapat notifikasi baru.
+        static::updated(function (Pelanggan $pesanan) {
+            if ($pesanan->wasChanged('status_cucian')) {
+                Notifikasi::dariStatusPesanan($pesanan);
+            }
+        });
     }
 
     public function user(): BelongsTo

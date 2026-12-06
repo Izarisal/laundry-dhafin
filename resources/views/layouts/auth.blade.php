@@ -1,74 +1,89 @@
-@php $brand = config('app.name') === 'Laravel' ? 'Laundry Dhafin' : config('app.name'); @endphp
+@php $brand = 'Dhafin Laundry'; @endphp
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
     <title>@yield('title') - {{ $brand }}</title>
-    @include('partials.brand-head')
+    {{-- Identitas visual yang sama dengan landing page & portal: Royal Blue + Amber --}}
+    @include('partials.landing-head', ['noMap' => true])
+    <style>
+        /* Kelas .field berada di luar layer Tailwind, jadi varian error ditulis di sini. */
+        .field.is-invalid { border-color: #DC2626; background: #FEF2F2; }
+        .field.is-invalid:focus { box-shadow: 0 0 0 4px rgb(220 38 38 / .15); }
+        .field.has-toggle { padding-right: 4.75rem; }
+        .auth-bubbles span { position: absolute; border-radius: 9999px; }
+    </style>
 </head>
 
-<body class="min-h-screen bg-mint text-ink antialiased">
-    <div class="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
+<body class="antialiased">
+    <div class="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
 
-        {{-- Panel kiri: ilustrasi (disembunyikan di mobile) --}}
-        <aside class="relative hidden overflow-hidden border-r-2 border-ink bg-brand text-white lg:block">
-            <div class="dot-pattern-light absolute inset-0" aria-hidden="true"></div>
-            <div class="relative flex h-full flex-col justify-between p-10">
-                <a href="{{ url('/home') }}" class="flex items-center gap-2">
-                    <span class="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink bg-white text-xl shadow-hard-sm">🫧</span>
-                    <span class="font-display text-xl font-extrabold">{{ $brand }}</span>
+        {{-- Panel kiri: identitas brand (disembunyikan di mobile) --}}
+        <aside class="relative hidden overflow-hidden bg-navy text-white lg:block">
+            <div class="auth-bubbles" aria-hidden="true">
+                <span class="-right-24 -top-24 h-80 w-80 bg-royal/40"></span>
+                <span class="-bottom-28 -left-20 h-96 w-96 bg-royal/25"></span>
+                <span class="right-16 top-1/2 h-24 w-24 bg-sun/90"></span>
+                <span class="bottom-24 right-40 h-6 w-6 bg-sun-soft/80"></span>
+            </div>
+
+            <div class="relative flex h-full flex-col justify-between p-12">
+                <a href="{{ route('home') }}" class="flex items-center gap-2.5" aria-label="{{ $brand }} - beranda">
+                    <svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#fff"/><path d="M20 8c5 6.5 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7.5 8-14Z" fill="#1E3A8A"/><circle cx="26.5" cy="12" r="3.2" fill="#F59E0B"/><path d="M15.5 23a4.5 4.5 0 0 0 4 3.8" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+                    <span class="font-display text-xl font-bold">{{ $brand }}</span>
                 </a>
 
                 <div>
-                    <div class="lw-float mb-8 grid h-56 w-56 place-items-center rounded-full border-2 border-ink bg-lilac text-8xl shadow-hard-lg" aria-hidden="true">🧺</div>
-                    <h2 class="font-display text-4xl font-extrabold leading-tight">Cucian beres,<br>hidup lebih lega.</h2>
-                    <p class="mt-3 max-w-sm text-white/85">Reservasi online, pantau status cucian, dan terima pakaian bersih langsung di depan pintu.</p>
-                    <ul class="mt-6 flex flex-wrap gap-2 text-xs font-bold text-ink">
-                        <li class="rounded-full border-2 border-ink bg-lemon px-3 py-1">Antar jemput</li>
-                        <li class="rounded-full border-2 border-ink bg-white px-3 py-1">Express 3 jam</li>
-                        <li class="rounded-full border-2 border-ink bg-sky px-3 py-1">Status real-time</li>
+                    <p class="inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-sun-soft">Laundry antar-jemput &middot; Tenayan Raya</p>
+                    <h2 class="mt-5 font-display text-4xl font-extrabold leading-tight">Cucian beres,<br>hidup lebih lega.</h2>
+                    <p class="mt-4 max-w-sm text-white/80">Pesan online, pantau progres cucian, dan terima notifikasi saat pakaianmu siap diantar.</p>
+
+                    <ul class="mt-8 space-y-3 text-sm font-semibold">
+                        @foreach (['Antar-jemput gratis radius 3 km', 'Status cucian real-time, 5 tahap', 'Notifikasi saat cucian selesai'] as $poin)
+                            <li class="flex items-center gap-3">
+                                <span class="grid h-6 w-6 place-items-center rounded-full bg-sun text-ink">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                                </span>
+                                {{ $poin }}
+                            </li>
+                        @endforeach
                     </ul>
                 </div>
-                <p class="text-xs text-white/60">&copy; {{ date('Y') }} {{ $brand }}</p>
+
+                <p class="text-xs text-white/55">&copy; {{ date('Y') }} {{ $brand }}</p>
             </div>
         </aside>
 
         {{-- Panel kanan: form --}}
-        <main class="dot-pattern flex items-center justify-center px-4 py-10">
+        <main class="flex items-center justify-center px-4 py-10">
             <div class="w-full max-w-md">
-                <a href="{{ url('/home') }}" class="mb-6 flex items-center gap-2 lg:hidden">
-                    <span class="grid h-9 w-9 place-items-center rounded-xl border-2 border-ink bg-brand text-lg shadow-hard-sm">🫧</span>
-                    <span class="font-display text-lg font-extrabold">{{ $brand }}</span>
+                <a href="{{ route('home') }}" class="mb-6 flex items-center gap-2.5 lg:hidden" aria-label="{{ $brand }} - beranda">
+                    <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#1E3A8A"/><path d="M20 8c5 6.5 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7.5 8-14Z" fill="#fff"/><circle cx="26.5" cy="12" r="3.2" fill="#F59E0B"/><path d="M15.5 23a4.5 4.5 0 0 0 4 3.8" stroke="#2563EB" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+                    <span class="font-display text-lg font-bold text-navy">{{ $brand }}</span>
                 </a>
 
-                <div class="rounded-2xl border-2 border-ink bg-white p-6 shadow-hard-lg sm:p-8">
-                    <h1 class="font-display text-3xl font-extrabold">@yield('heading')</h1>
-                    <p class="mt-1 text-sm text-ink/65">@yield('subheading', 'Sistem Informasi Manajemen Laundry')</p>
+                <div class="rounded-3xl bg-white p-6 shadow-lift sm:p-8">
+                    <h1 class="font-display text-3xl font-extrabold text-navy">@yield('heading')</h1>
+                    <p class="mt-1 text-sm text-ink/65">@yield('subheading')</p>
 
                     @if (session('success'))
-                        <div class="mt-5 rounded-xl border-2 border-ink bg-lemon px-4 py-3 text-sm font-semibold" role="status">{{ session('success') }}</div>
+                        <div class="mt-5 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-ink" role="status">{{ session('success') }}</div>
                     @endif
                     @if (session('error'))
-                        <div class="mt-5 rounded-xl border-2 border-ink bg-blush px-4 py-3 text-sm font-semibold" role="alert">{{ session('error') }}</div>
-                    @endif
-                    @if ($errors->any())
-                        <div class="mt-5 rounded-xl border-2 border-ink bg-blush px-4 py-3 text-sm" role="alert">
-                            <strong>Periksa kembali isian kamu:</strong>
-                            <ul class="mt-1 list-disc pl-5">
-                                @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-                            </ul>
-                        </div>
+                        <div class="mt-5 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ session('error') }}</div>
                     @endif
 
                     <div class="mt-6">@yield('content')</div>
                 </div>
 
-                <p class="mt-5 text-center text-sm"><a href="{{ url('/home') }}" class="font-semibold underline">&larr; Kembali ke beranda</a></p>
+                <p class="mt-5 text-center text-sm"><a href="{{ route('home') }}" class="font-semibold text-navy hover:text-royal">&larr; Kembali ke beranda</a></p>
             </div>
         </main>
     </div>
+
     <script>
         // Tombol tampil/sembunyi password
         document.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
@@ -77,6 +92,7 @@
                 var show = input.type === 'password';
                 input.type = show ? 'text' : 'password';
                 btn.textContent = show ? 'Sembunyi' : 'Lihat';
+                btn.setAttribute('aria-pressed', show);
             });
         });
     </script>

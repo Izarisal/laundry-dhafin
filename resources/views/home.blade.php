@@ -662,6 +662,8 @@
         map.on('mouseout', () => map.scrollWheelZoom.disable());
     })();
     </script>
+
+    @include('partials.notif-permission-modal')
 </body>
 
 </html>

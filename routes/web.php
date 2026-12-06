@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\AkunPelangganController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\PertanyaanController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\UserController;
@@ -14,7 +17,9 @@ use Illuminate\Support\Facades\Route;
 // Landing page publik Dhafin Laundry (bisa diakses tamu maupun yang sudah login)
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/home', [HomeController::class, 'index']);
-Route::post('question/store', [QuestionController::class, 'store'])->name('question.store');
+// Form pertanyaan: dibatasi 5 kiriman/menit per IP karena sekarang disimpan ke database
+Route::post('question/store', [QuestionController::class, 'store'])->middleware('throttle:5,1')->name('question.store');
+Route::get('question/terima-kasih', [QuestionController::class, 'thanks'])->name('question.thanks');
 
 /*
 |--------------------------------------------------------------------------
@@ -44,6 +49,11 @@ Route::middleware('auth')->group(function () {
         Route::prefix('pelanggan')->name('portal.')->group(function () {
             Route::get('dashboard', [PesananController::class, 'dashboard'])->name('dashboard');
             Route::get('status', [PesananController::class, 'aktif'])->name('status'); // potongan HTML untuk polling
+
+            // Notifikasi status laundry (lonceng di navbar)
+            Route::get('notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');
+            Route::post('notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
+            Route::post('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id')->name('notifikasi.baca');
         });
 
         Route::prefix('pesanan')->name('pesanan.')->group(function () {
@@ -62,6 +72,14 @@ Route::middleware('auth')->group(function () {
             ->name('pelanggan.status');
 
         Route::resource('user', UserController::class)->except('show');
+
+        // Daftar akun pelanggan (hanya-baca) + ringkasan pesanannya
+        Route::get('akun-pelanggan', [AkunPelangganController::class, 'index'])->name('akun-pelanggan.index');
+
+        // Kotak masuk pertanyaan dari landing page
+        Route::get('pertanyaan', [PertanyaanController::class, 'index'])->name('pertanyaan.index');
+        Route::patch('pertanyaan/{pertanyaan}/status', [PertanyaanController::class, 'updateStatus'])->name('pertanyaan.status');
+        Route::delete('pertanyaan/{pertanyaan}', [PertanyaanController::class, 'destroy'])->name('pertanyaan.destroy');
     });
 });
 
