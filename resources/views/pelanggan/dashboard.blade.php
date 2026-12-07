@@ -39,6 +39,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <title>Portal Pelanggan - {{ $brand }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @include('partials.landing-head', ['noMap' => true])
 </head>
 

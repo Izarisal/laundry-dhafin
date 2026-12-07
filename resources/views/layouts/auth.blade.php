@@ -16,6 +16,7 @@
         .field.has-toggle { padding-right: 4.75rem; }
         .auth-bubbles span { position: absolute; border-radius: 9999px; }
     </style>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 </head>
 
 <body class="antialiased">

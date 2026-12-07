@@ -9,8 +9,8 @@
     $waDisplay = '0812-3456-7890';     // GANTI: nomor yang tampil di halaman
     $jam       = 'Setiap hari, 07.00 - 20.00 WIB';
     $waText    = rawurlencode("Halo {$brand}, saya mau tanya soal layanan laundry.");
-    $gmaps     = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($alamat);
-    $map       = ['lat' => 0.5065, 'lng' => 101.4885, 'km' => 3, 'nama' => $brand, 'alamat' => $alamat, 'gmaps' => $gmaps];
+    $gmaps = 'https://www.google.com/maps/search/?api=1&query=0.5354278,101.4744856';
+    $map = ['lat' => 0.5354278, 'lng' => 101.4744856, 'km' => 3, 'nama' => $brand, 'alamat' => $alamat, 'gmaps' => $gmaps];
 
     $menu = [['#layanan', 'Layanan'], ['#harga', 'Harga'], ['#cara-pesan', 'Cara Pesan'], ['#contact', 'Contact Us']];
 
@@ -91,6 +91,7 @@
     <title>{{ $brand }} - Laundry Antar-Jemput di Tenayan Raya, Pekanbaru</title>
     <meta name="description" content="{{ $brand }}: laundry kiloan, satuan & express dengan antar-jemput radius {{ $map['km'] }} km di Tenayan Raya, Pekanbaru. Reservasi online, pantau status cucian.">
     @include('partials.landing-head')
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 </head>
 
 <body class="antialiased">
