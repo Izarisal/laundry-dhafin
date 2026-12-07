@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Terima Kasih - {{ $brand }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @include('partials.brand-head')
 </head>
 <body class="dot-pattern grid min-h-screen place-items-center bg-mint px-4 py-10 text-ink antialiased">
