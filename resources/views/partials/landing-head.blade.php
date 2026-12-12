@@ -1,6 +1,5 @@
 {{--
   Aset visual landing page Dhafin Laundry (Royal Blue / Ice Blue / Amber).
-  Sengaja terpisah dari partials/brand-head agar halaman login & register tidak berubah.
   Font: Sora (judul) + Figtree (isi). Tailwind v4 via CDN; untuk produksi pindahkan @theme ke resources/css/app.css.
   Leaflet.js + OpenStreetMap: tanpa API key.
 --}}

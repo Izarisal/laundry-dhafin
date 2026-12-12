@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use Laravel\Socialite\Facades\Socialite;
-use Illuminate\Support\Str;
 use Exception;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Laravel\Socialite\Facades\Socialite;
 
 class GoogleAuthController extends Controller
 {
@@ -36,8 +36,8 @@ class GoogleAuthController extends Controller
                     'name' => $googleUser->getName(),
                     'email' => $googleUser->getEmail(),
                     'google_id' => $googleUser->getId(),
-                    'password' => bcrypt(str::random(16)), 
-                    'role' => User::ROLE_PELANGGAN ?? 'pelanggan', // Menyesuaikan dengan konstanta role di model User kamu
+                    'password' => bcrypt(Str::random(16)),
+                    'role' => User::ROLE_PELANGGAN,
                 ]);
             }
 

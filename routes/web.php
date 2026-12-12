@@ -4,6 +4,7 @@ use App\Http\Controllers\AkunPelangganController;
 use App\Http\Controllers\AntarJemputController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PelangganController;
@@ -11,8 +12,6 @@ use App\Http\Controllers\PertanyaanController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\UserController;
-// FITUR LOGIN GOOGLE 
-use App\Http\Controllers\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
 
 // Landing page publik Dhafin Laundry (bisa diakses tamu maupun yang sudah login)
@@ -93,6 +92,6 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-
+// Login dengan Google (Socialite)
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.login');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);

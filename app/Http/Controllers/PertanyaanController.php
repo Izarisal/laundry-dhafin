@@ -33,7 +33,7 @@ class PertanyaanController extends Controller
 
         return view('admin.pertanyaan.index', [
             'dataPertanyaan' => $query->paginate(10)->withQueryString(),
-            'jumlahBaru'     => $jumlahBaru = Pertanyaan::baru()->count(),
+            'jumlahBaru'     => Pertanyaan::baru()->count(),
             'totalSemua'     => Pertanyaan::count(),
             'statusAktif'    => $statusAktif,
         ]);

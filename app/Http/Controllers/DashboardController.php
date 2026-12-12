@@ -60,7 +60,7 @@ class DashboardController extends Controller
         $bulanTerbaik = null;
         if ($totalTahun['omzet'] > 0) {
             $maks = max(array_column($rekap, 'omzet'));
-            foreach ($rekap as $nomor => $baris) {
+            foreach ($rekap as $baris) {
                 if ($baris['omzet'] === $maks) {
                     $bulanTerbaik = ['nama' => $baris['bulan'], 'omzet' => $maks];
                     break;
