@@ -6,7 +6,9 @@ use App\Models\Pelanggan;
 use App\Models\Pertanyaan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class LaundryTest extends TestCase
@@ -391,6 +393,182 @@ class LaundryTest extends TestCase
 
         // badge jenis pengambilan di Data Pesanan
         $this->get(route('pelanggan.index'))->assertSee('Antar-jemput')->assertSee('Antar sendiri');
+    }
+
+    /** Pesanan milik pelanggan (user) dengan status cucian & bayar tertentu. */
+    private function pesananMilik(User $u, array $o = []): Pelanggan
+    {
+        return Pelanggan::create($this->payload(array_merge([
+            'user_id' => $u->id, 'status_cucian' => Pelanggan::STATUS_SELESAI, 'status_bayar' => Pelanggan::BAYAR_BELUM,
+        ], $o)));
+    }
+
+    public function test_pelanggan_mengajukan_pembayaran_pesanan_selesai_dan_input_status_diabaikan(): void
+    {
+        Storage::fake('public');
+        $u = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $p = $this->pesananMilik($u); // Selesai & belum dibayar
+        $harga = $p->total_harga;
+        $this->actingAs($u);
+
+        $this->post(route('pesanan.bayar', $p), [
+            'metode_bayar' => 'Transfer Bank',
+            'bukti_bayar'  => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+            'status_bayar' => 'Lunas', 'total_harga' => 1, 'status_cucian' => 'Diterima', // diabaikan
+        ])->assertSessionHas('success');
+
+        $p = $p->fresh();
+        $this->assertSame(Pelanggan::BAYAR_MENUNGGU, $p->status_bayar);
+        $this->assertSame('Transfer Bank', $p->metode_bayar);
+        $this->assertNotNull($p->dibayar_at);
+        $this->assertSame($harga, $p->total_harga);
+        $this->assertSame(Pelanggan::STATUS_SELESAI, $p->status_cucian);
+        $this->assertStringStartsWith('bukti-bayar/', $p->bukti_bayar);
+        Storage::disk('public')->assertExists($p->bukti_bayar);
+
+        // tidak bisa bayar dua kali
+        $this->post(route('pesanan.bayar', $p), ['metode_bayar' => 'QRIS'])->assertSessionHas('error');
+        $this->assertSame('Transfer Bank', $p->fresh()->metode_bayar);
+    }
+
+    public function test_pembayaran_pelanggan_validasi_kepemilikan_dan_lunas(): void
+    {
+        Storage::fake('public');
+        $u = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $lain = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $milikLain = $this->pesananMilik($lain);
+        $lunas = $this->pesananMilik($u, ['status_bayar' => Pelanggan::BAYAR_LUNAS]);
+        $baru = $this->pesananMilik($u);
+
+        $this->post(route('pesanan.bayar', $milikLain), ['metode_bayar' => 'QRIS'])->assertRedirect(route('login'));
+
+        $this->actingAs($u);
+        $this->post(route('pesanan.bayar', $milikLain), ['metode_bayar' => 'QRIS'])->assertNotFound();
+        $this->assertSame(Pelanggan::BAYAR_BELUM, $milikLain->fresh()->status_bayar);
+
+        $this->post(route('pesanan.bayar', $lunas), ['metode_bayar' => 'QRIS'])->assertSessionHas('error');
+        $this->post(route('pesanan.bayar', $baru), ['metode_bayar' => 'Bitcoin'])->assertSessionHasErrors('metode_bayar');
+        $this->post(route('pesanan.bayar', $baru), ['metode_bayar' => 'QRIS', 'bukti_bayar' => UploadedFile::fake()->create('x.exe', 10, 'application/octet-stream')])
+            ->assertSessionHasErrors('bukti_bayar');
+        $this->assertSame(Pelanggan::BAYAR_BELUM, $baru->fresh()->status_bayar);
+
+        // tanpa bukti (mis. tunai di outlet) tetap boleh diajukan
+        $this->post(route('pesanan.bayar', $baru), ['metode_bayar' => 'Tunai di Outlet'])->assertSessionHas('success');
+        $this->assertNull($baru->fresh()->bukti_bayar);
+    }
+
+    public function test_admin_konfirmasi_lunas_notifikasi_dan_angka_lunas_dashboard(): void
+    {
+        $u = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $p = $this->pesananMilik($u, ['status_bayar' => Pelanggan::BAYAR_MENUNGGU, 'metode_bayar' => 'QRIS']);
+        $this->actingAs(User::factory()->admin()->create());
+
+        $lunasDash = fn () => $this->get(route('admin.dashboard'))->assertOk()->viewData('totalTahun')['lunas'];
+        $this->assertSame(0, $lunasDash()); // menunggu belum dihitung lunas
+
+        $this->get(route('pelanggan.index', ['bayar' => 'Menunggu Konfirmasi']))->assertOk()
+            ->assertSee('Konfirmasi Lunas')->assertSee('QRIS');
+
+        $this->patch(route('pelanggan.bayar', $p), ['aksi' => 'konfirmasi'])->assertSessionHas('success');
+        $this->assertSame(Pelanggan::BAYAR_LUNAS, $p->fresh()->status_bayar);
+        $this->assertSame($p->total_harga, $lunasDash());
+        $this->assertSame(1, \App\Models\Notifikasi::where('pelanggan_id', $p->pelanggan_id)->where('judul', 'Pembayaran dikonfirmasi')->count());
+
+        // konfirmasi ulang ditolak (tidak lagi menunggu)
+        $this->patch(route('pelanggan.bayar', $p), ['aksi' => 'konfirmasi'])->assertSessionHas('error');
+    }
+
+    public function test_admin_tolak_pembayaran_kembali_belum_dibayar_dengan_catatan(): void
+    {
+        Storage::fake('public');
+        $u = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $bukti = UploadedFile::fake()->create('b.pdf', 10, 'application/pdf')->store('bukti-bayar', 'public');
+        $p = $this->pesananMilik($u, ['status_bayar' => Pelanggan::BAYAR_MENUNGGU, 'metode_bayar' => 'Transfer Bank', 'bukti_bayar' => $bukti, 'dibayar_at' => now()]);
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->patch(route('pelanggan.bayar', $p), ['aksi' => 'tolak'])->assertSessionHasErrors('catatan_bayar'); // catatan wajib
+        $this->assertSame(Pelanggan::BAYAR_MENUNGGU, $p->fresh()->status_bayar);
+
+        $this->patch(route('pelanggan.bayar', $p), ['aksi' => 'tolak', 'catatan_bayar' => 'Nominal kurang'])->assertSessionHas('success');
+        $p = $p->fresh();
+        $this->assertSame(Pelanggan::BAYAR_BELUM, $p->status_bayar);
+        $this->assertSame('Nominal kurang', $p->catatan_bayar);
+        $this->assertNull($p->bukti_bayar);
+        Storage::disk('public')->assertMissing($bukti);
+        $this->assertSame(1, \App\Models\Notifikasi::where('pelanggan_id', $p->pelanggan_id)->where('judul', 'Pembayaran ditolak')->count());
+
+        // pelanggan bisa mengajukan lagi
+        $this->actingAs($u);
+        $this->post(route('pesanan.bayar', $p), ['metode_bayar' => 'QRIS'])->assertSessionHas('success');
+        $this->assertNull($p->fresh()->catatan_bayar);
+    }
+
+    public function test_admin_tandai_lunas_langsung_walkin_tanpa_notifikasi_dan_pelanggan_tidak_bisa_konfirmasi(): void
+    {
+        $walkin = Pelanggan::create($this->payload(['status_bayar' => Pelanggan::BAYAR_BELUM]));
+        $u = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $milik = $this->pesananMilik($u);
+
+        // pelanggan tidak bisa memakai route admin
+        $this->actingAs($u);
+        $this->patch(route('pelanggan.bayar', $milik), ['aksi' => 'lunas'])->assertRedirect(route('portal.dashboard'));
+        $this->assertSame(Pelanggan::BAYAR_BELUM, $milik->fresh()->status_bayar);
+
+        $this->actingAs(User::factory()->admin()->create());
+        $this->patch(route('pelanggan.bayar', $walkin), ['aksi' => 'lunas'])->assertSessionHas('success');
+        $w = $walkin->fresh();
+        $this->assertSame(Pelanggan::BAYAR_LUNAS, $w->status_bayar);
+        $this->assertSame('Tunai di Outlet', $w->metode_bayar);
+        $this->assertSame(0, \App\Models\Notifikasi::count()); // walk-in tidak dinotifikasi
+
+        $this->patch(route('pelanggan.bayar', $walkin), ['aksi' => 'lunas'])->assertSessionHas('error'); // sudah lunas
+        $this->patch(route('pelanggan.bayar', $walkin), ['aksi' => 'ngawur'])->assertSessionHasErrors('aksi');
+    }
+
+    public function test_tab_pembayaran_portal_hanya_tagihan_milik_sendiri(): void
+    {
+        $u = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $lain = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $selesai  = $this->pesananMilik($u); // Selesai & belum dibayar harus muncul
+        $menunggu = $this->pesananMilik($u, ['status_bayar' => Pelanggan::BAYAR_MENUNGGU]);
+        $ditolak  = $this->pesananMilik($u, ['catatan_bayar' => 'Nominal kurang']);
+        $lunas    = $this->pesananMilik($u, ['status_bayar' => Pelanggan::BAYAR_LUNAS]);
+        $milikLain = $this->pesananMilik($lain);
+        $this->actingAs($u);
+
+        $res = $this->get(route('portal.dashboard', ['tab' => 'bayar']))->assertOk()
+            ->assertSee('id="panel-bayar"', false)
+            ->assertSee($selesai->kode())->assertSee($menunggu->kode())->assertSee($ditolak->kode())
+            ->assertSee('Nominal kurang')->assertSee('Ajukan ulang')->assertSee('Bayar sekarang')
+            ->assertSee('Menunggu konfirmasi admin')
+            ->assertSee('id="bayarModal"', false)
+            ->assertSee(route('pesanan.bayar', $selesai), false)
+            ->assertDontSee(route('pesanan.bayar', $menunggu), false) // sudah diajukan: tanpa tombol
+            ->assertDontSee($milikLain->kode());
+        $this->assertSame(3, $res->viewData('jumlahTagihan'));
+        $this->assertFalse($res->viewData('tagihan')->contains('pelanggan_id', $lunas->pelanggan_id));
+        $this->assertSame('bayar', $res->viewData('tab'));
+
+        // tidak ada tagihan -> empty state
+        $kosong = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $this->actingAs($kosong);
+        $this->get(route('portal.dashboard', ['tab' => 'bayar']))->assertOk()->assertSee('Semua pesananmu sudah lunas');
+    }
+
+    public function test_tombol_bayar_ada_di_kartu_aktif_riwayat_dan_sukses_kembali_ke_tab_bayar(): void
+    {
+        $u = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $p = $this->pesananMilik($u, ['status_cucian' => Pelanggan::STATUS_DICUCI]); // aktif & belum bayar
+        $this->actingAs($u);
+
+        // potongan polling (_aktif) memuat tombol dengan data-bayar untuk event delegation
+        $this->get(route('portal.status'))->assertOk()->assertSee('data-bayar', false)->assertSee('Bayar sekarang');
+        // riwayat memuat kolom aksi
+        $this->get(route('portal.dashboard', ['tab' => 'riwayat']))->assertOk()->assertSee('data-bayar', false);
+
+        $this->post(route('pesanan.bayar', $p), ['metode_bayar' => 'Tunai di Outlet'])
+            ->assertRedirect(route('portal.dashboard', ['tab' => 'bayar']))->assertSessionHas('success');
+        $this->post(route('pesanan.bayar', $p), ['metode_bayar' => 'Tidak Ada'])->assertSessionHasErrors('metode_bayar');
     }
 
     public function test_dashboard_kosong_tidak_error_dan_sidebar_lengkap(): void

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Pelanggan;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
@@ -19,6 +21,12 @@ class PelangganController extends Controller
         if ($request->filled('status')) {
             $query->where('status_cucian', $request->status);
         }
+        // Filter pembayaran (nilai tidak dikenal = semua)
+        $bayarAktif = in_array($request->query('bayar'), Pelanggan::STATUS_BAYAR, true) ? $request->query('bayar') : '';
+        if ($bayarAktif !== '') {
+            $query->where('status_bayar', $bayarAktif);
+        }
+
         if ($request->filled('q')) {
             $kata = $request->q;
             $query->where(function ($q) use ($kata) {
@@ -26,6 +34,11 @@ class PelangganController extends Controller
                   ->orWhere('nomor_hp', 'like', "%{$kata}%");
             });
         }
+
+        $hitungBayar = Pelanggan::query()
+            ->selectRaw('status_bayar, COUNT(*) as total')
+            ->groupBy('status_bayar')
+            ->pluck('total', 'status_bayar');
 
         // Jumlah pesanan per status untuk badge tab (satu query groupBy; tidak terpengaruh filter status)
         $hitung = Pelanggan::query()
@@ -35,6 +48,8 @@ class PelangganController extends Controller
 
         $data['dataPelanggan'] = $query->paginate(10)->withQueryString();
         $data['hitungStatus']  = $hitung;
+        $data['hitungBayar']   = $hitungBayar;
+        $data['bayarAktif']    = $bayarAktif;
         $data['totalSemua']    = (int) $hitung->sum();
         return view('admin.pelanggan.index', $data);
     }
@@ -80,6 +95,69 @@ class PelangganController extends Controller
         $pelanggan->update($data);
 
         return back()->with('success', "Status pesanan {$pelanggan->nama} diubah menjadi {$pelanggan->status_cucian}.");
+    }
+
+    /**
+     * Pembayaran oleh admin: konfirmasi pengajuan, tolak (dengan catatan), atau tandai lunas langsung (mis. tunai di outlet).
+     */
+    public function bayar(Request $request, Pelanggan $pelanggan)
+    {
+        $data = $request->validate([
+            'aksi'          => ['required', Rule::in(['konfirmasi', 'tolak', 'lunas'])],
+            'catatan_bayar' => ['nullable', 'required_if:aksi,tolak', 'string', 'max:255'],
+        ], [
+            'catatan_bayar.required_if' => 'Catatan penolakan wajib diisi.',
+        ]);
+
+        $buktiLama = null;
+        $hasil = DB::transaction(function () use ($pelanggan, $data, &$buktiLama) {
+            $p = Pelanggan::whereKey($pelanggan->getKey())->lockForUpdate()->firstOrFail();
+            $menunggu = $p->status_bayar === Pelanggan::BAYAR_MENUNGGU;
+
+            switch ($data['aksi']) {
+                case 'konfirmasi':
+                    if (! $menunggu) {
+                        return ['error', 'Pesanan ' . $p->kode() . ' tidak sedang menunggu konfirmasi.'];
+                    }
+                    $p->update(['status_bayar' => Pelanggan::BAYAR_LUNAS, 'catatan_bayar' => null]);
+
+                    return ['success', 'Pembayaran ' . $p->kode() . ' dikonfirmasi lunas.'];
+
+                case 'tolak':
+                    if (! $menunggu) {
+                        return ['error', 'Pesanan ' . $p->kode() . ' tidak sedang menunggu konfirmasi.'];
+                    }
+                    $buktiLama = $p->bukti_bayar;
+                    $p->update([
+                        'status_bayar'  => Pelanggan::BAYAR_BELUM,
+                        'catatan_bayar' => $data['catatan_bayar'],
+                        'bukti_bayar'   => null,
+                        'metode_bayar'  => null,
+                        'dibayar_at'    => null,
+                    ]);
+
+                    return ['success', 'Pembayaran ' . $p->kode() . ' ditolak dan dikembalikan ke Belum Dibayar.'];
+
+                default: // lunas langsung
+                    if ($p->status_bayar === Pelanggan::BAYAR_LUNAS) {
+                        return ['error', 'Pesanan ' . $p->kode() . ' sudah lunas.'];
+                    }
+                    $p->update([
+                        'status_bayar'  => Pelanggan::BAYAR_LUNAS,
+                        'metode_bayar'  => $p->metode_bayar ?: 'Tunai di Outlet',
+                        'dibayar_at'    => $p->dibayar_at ?: now(),
+                        'catatan_bayar' => null,
+                    ]);
+
+                    return ['success', 'Pesanan ' . $p->kode() . ' ditandai lunas.'];
+            }
+        });
+
+        if ($buktiLama) {
+            Storage::disk('public')->delete($buktiLama);
+        }
+
+        return back()->with($hasil[0], $hasil[1]);
     }
 
     public function destroy(Pelanggan $pelanggan)

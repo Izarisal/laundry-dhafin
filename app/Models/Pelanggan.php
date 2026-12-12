@@ -29,7 +29,11 @@ class Pelanggan extends Model
 
     public const BAYAR_BELUM = 'Belum Dibayar';
     public const BAYAR_LUNAS = 'Lunas';
-    public const STATUS_BAYAR = [self::BAYAR_BELUM, self::BAYAR_LUNAS];
+    public const BAYAR_MENUNGGU = 'Menunggu Konfirmasi';
+    public const STATUS_BAYAR = [self::BAYAR_BELUM, self::BAYAR_MENUNGGU, self::BAYAR_LUNAS];
+
+    // Metode yang boleh dipilih pelanggan saat mengajukan pembayaran
+    public const METODE_BAYAR = ['Transfer Bank', 'QRIS', 'E-Wallet', 'Tunai di Outlet'];
 
     // Alamat yang disimpan bila pelanggan memilih antar & ambil sendiri ke outlet
     public const ALAMAT_OUTLET = 'Antar & ambil sendiri di outlet';
@@ -57,6 +61,10 @@ class Pelanggan extends Model
         'total_kilo',
         'status_cucian',
         'status_bayar',
+        'metode_bayar',
+        'bukti_bayar',
+        'catatan_bayar',
+        'dibayar_at',
     ];
 
     protected function casts(): array
@@ -65,6 +73,7 @@ class Pelanggan extends Model
             'total_kilo'  => 'decimal:2',
             'total_harga' => 'integer',
             'antar_jemput' => 'boolean',
+            'dibayar_at'   => 'datetime',
         ];
     }
 
@@ -146,6 +155,11 @@ class Pelanggan extends Model
         static::updated(function (Pelanggan $pesanan) {
             if ($pesanan->wasChanged('status_cucian')) {
                 Notifikasi::dariStatusPesanan($pesanan);
+            }
+
+            // Pembayaran dikonfirmasi (Lunas) atau pengajuan ditolak (Menunggu -> Belum Dibayar)
+            if ($pesanan->wasChanged('status_bayar')) {
+                Notifikasi::dariStatusBayar($pesanan, $pesanan->getPrevious()['status_bayar'] ?? null);
             }
         });
     }

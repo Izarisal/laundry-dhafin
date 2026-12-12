@@ -238,7 +238,7 @@
                             <td>{{ ucfirst($p->jenis_laundry) }} <span class="text-muted">&middot; {{ $p->jenis_pengerjaan }}</span></td>
                             <td>{{ $kg($p->total_kilo) }} kg</td>
                             <td class="fw-bold">{{ $rp($p->total_harga) }}</td>
-                            <td><span class="dl-pay {{ $p->status_bayar === \App\Models\Pelanggan::BAYAR_LUNAS ? 'dl-pay--lunas' : 'dl-pay--belum' }}">{{ $p->status_bayar }}</span></td>
+                            <td>@include('partials.badge-bayar', ['status' => $p->status_bayar])</td>
                             <td>@include('partials.badge-status', ['status' => $p->status_cucian])</td>
                             <td>
                                 <div class="dl-quick">

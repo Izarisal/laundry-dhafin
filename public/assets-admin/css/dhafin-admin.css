@@ -175,6 +175,7 @@ a { color: var(--dl-navy); }
 .lw-badge--lain { background: #F1F5F9; color: var(--dl-muted); }
 .dl-pay { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
 .dl-pay--lunas { background: var(--dl-green-soft); color: var(--dl-green); }
+.dl-pay--menunggu { background: var(--dl-amber-soft); color: #78350F; }
 .dl-pay--belum { background: var(--dl-red-soft); color: var(--dl-red); }
 
 /* ---------- Reskin Bootstrap / Volt (CRUD pesanan, user, portal pelanggan) ---------- */
@@ -230,6 +231,16 @@ a { color: var(--dl-navy); }
 .dropdown-item:hover { background: #F1F5F9; }
 .text-gray-500, .text-muted { color: var(--dl-muted) !important; }
 .text-primary { color: var(--dl-navy) !important; }
+
+/* ---------- Chip filter pembayaran ---------- */
+.dl-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.5rem 0 1rem; }
+.dl-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .3rem .8rem; border: 1px solid var(--dl-line); border-radius: 999px; background: #fff; color: var(--dl-muted); font-size: .8rem; font-weight: 600; text-decoration: none; }
+.dl-chip:hover { color: var(--dl-ink); text-decoration: none; }
+.dl-chip.is-active { border-color: var(--dl-navy); color: var(--dl-navy); font-weight: 700; }
+.dl-chip.is-alert:not(.is-active) { background: var(--dl-amber-soft); border-color: var(--dl-amber); color: #78350F; }
+.dl-chip__n { font-variant-numeric: tabular-nums; font-size: .72rem; font-weight: 700; }
+.dl-chip:focus-visible { outline: 3px solid var(--dl-navy); outline-offset: 2px; }
+.dl-tolak summary { cursor: pointer; font-size: .8rem; font-weight: 700; color: var(--dl-red); }
 
 /* ---------- Tab (partials/tabs.blade.php) ---------- */
 .dl-tabs { display: flex; gap: .25rem; margin: 0 0 1.25rem; border-bottom: 1px solid var(--dl-line); overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }

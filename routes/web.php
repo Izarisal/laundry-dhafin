@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [PesananController::class, 'index'])->name('index');    // -> tab riwayat
             Route::get('buat', [PesananController::class, 'create'])->name('create'); // -> tab buat pesanan
             Route::post('/', [PesananController::class, 'store'])->name('store');
+            Route::post('{pelanggan}/bayar', [PesananController::class, 'bayar'])->whereNumber('pelanggan')->name('bayar');
         });
     });
 
@@ -71,6 +72,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('pelanggan', PelangganController::class)->except('show');
         Route::patch('pelanggan/{pelanggan}/status', [PelangganController::class, 'updateStatus'])
             ->name('pelanggan.status');
+        Route::patch('pelanggan/{pelanggan}/bayar', [PelangganController::class, 'bayar'])
+            ->whereNumber('pelanggan')->name('pelanggan.bayar');
 
         // Antar/Jemput: pesanan siap yang diantar kurir (bukan pelanggan.* agar menu "Data Pesanan" tidak ikut aktif)
         Route::get('antar-jemput', [AntarJemputController::class, 'index'])->name('antar-jemput.index');

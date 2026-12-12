@@ -11,7 +11,11 @@
         'Siap Diantar/Diambil' => $p->antar_jemput ? 'Cucian sudah bersih dan siap diantar kurir ke alamatmu.' : 'Cucian sudah bersih dan siap diambil di outlet.',
         default     => 'Pesanan selesai. Terima kasih!',
     };
-    $bayar = fn ($s) => $s === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-sun-soft text-amber-800';
+    $bayar = fn ($s) => match ($s) {
+        'Lunas'               => 'bg-emerald-50 text-emerald-700',
+        'Menunggu Konfirmasi' => 'bg-mist text-royal',
+        default               => 'bg-sun-soft text-amber-800',
+    };
 @endphp
 
 @forelse ($aktif as $p)
@@ -29,6 +33,7 @@
             <div class="text-right">
                 <p class="font-display text-xl font-bold text-navy">Rp {{ number_format($p->total_harga, 0, ',', '.') }}</p>
                 <span class="mt-1 inline-block rounded-full px-3 py-1 text-xs font-bold {{ $bayar($p->status_bayar) }}">{{ $p->status_bayar }}</span>
+                <div class="mt-2">@include('pelanggan._bayar-aksi', ['p' => $p])</div>
             </div>
         </header>
 

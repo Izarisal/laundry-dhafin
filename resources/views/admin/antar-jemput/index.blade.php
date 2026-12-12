@@ -70,10 +70,10 @@
                             <td>{{ ucfirst($p->jenis_laundry) }}<br><small class="text-muted">{{ $p->jenis_pengerjaan }} &middot; {{ $kg($p->total_kilo) }} kg</small></td>
                             <td class="fw-bold">{{ $rp($p->total_harga) }}</td>
                             <td>
-                                <span class="dl-pay {{ $lunas ? 'dl-pay--lunas' : 'dl-pay--belum' }}">{{ $p->status_bayar }}</span>
-                                @unless ($lunas || $riwayat)
+                                @include('partials.badge-bayar', ['status' => $p->status_bayar])
+                                @if ($p->status_bayar === \App\Models\Pelanggan::BAYAR_BELUM && ! $riwayat)
                                     <div class="small text-muted mt-1">Tagih {{ $rp($p->total_harga) }}</div>
-                                @endunless
+                                @endif
                             </td>
                             <td>{{ $p->updated_at->format('d/m/Y H:i') }}</td>
                             @unless ($riwayat)
