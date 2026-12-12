@@ -86,6 +86,8 @@ Route::middleware('auth')->group(function () {
 
         // Kotak masuk pertanyaan dari landing page
         Route::get('pertanyaan', [PertanyaanController::class, 'index'])->name('pertanyaan.index');
+        Route::get('pertanyaan/{pertanyaan}', [PertanyaanController::class, 'show'])->whereNumber('pertanyaan')->name('pertanyaan.show');
+        Route::post('pertanyaan/{pertanyaan}/balas', [PertanyaanController::class, 'balas'])->whereNumber('pertanyaan')->name('pertanyaan.balas');
         Route::patch('pertanyaan/{pertanyaan}/status', [PertanyaanController::class, 'updateStatus'])->name('pertanyaan.status');
         Route::delete('pertanyaan/{pertanyaan}', [PertanyaanController::class, 'destroy'])->name('pertanyaan.destroy');
     });

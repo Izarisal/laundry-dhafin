@@ -42,17 +42,33 @@
             <h1>Halo, {{ $depan }}! 👋</h1>
             <p>Ringkasan pendapatan dan pesanan Dhafin Laundry.</p>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <form method="GET" action="{{ route('admin.dashboard') }}" class="dl-filter">
+        <div class="d-flex flex-wrap align-items-end gap-2">
+            <form method="GET"
+                action="{{ route('admin.dashboard') }}"
+                class="dl-filter">
+
                 <input type="hidden" name="tab" value="{{ $tabAktif }}" data-tab-input>
+
                 <label for="filterTahun">Tahun rekap</label>
-                <select id="filterTahun" name="tahun" class="form-select form-select-sm" onchange="this.form.submit()">
+
+                <select id="filterTahun"
+                        name="tahun"
+                        class="form-select form-select-sm"
+                        onchange="this.form.submit()">
                     @foreach ($tahunTersedia as $t)
-                        <option value="{{ $t }}" @selected($t === $tahun)>{{ $t }}</option>
+                        <option value="{{ $t }}" @selected($t === $tahun)>
+                            {{ $t }}
+                        </option>
                     @endforeach
                 </select>
-                <noscript><button type="submit" class="btn btn-secondary btn-sm">Terapkan</button></noscript>
+
+                <noscript>
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                        Terapkan
+                    </button>
+                </noscript>
             </form>
+
             <a href="{{ route('pelanggan.create') }}" class="btn btn-success btn-sm">＋ Tambah Pesanan</a>
         </div>
     </div>
@@ -79,7 +95,7 @@
                 <div class="dl-kpi__value"><span class="dl-delta {{ $kelasDelta }}" style="font-size:1.05rem">{{ $tandaDelta }}</span></div>
                 <div class="dl-kpi__sub">
                     @if ($perubahan === null)
-                        Belum ada omzet bulan lalu sebagai pembanding
+                        Belum ada omzet bulan lalu
                     @else
                         Bulan lalu: {{ $rp($bulanLalu['omzet']) }}
                     @endif

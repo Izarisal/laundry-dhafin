@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\BalasanPertanyaan;
 use App\Models\Pertanyaan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 /**
  * Kotak masuk pertanyaan - khusus admin (lihat routes/web.php).
- * Balasan dikirim admin lewat email (tombol "Balas"); di sini hanya statusnya yang dicatat.
+ * Admin menulis balasan langsung di website (halaman show); balasan disimpan lalu dikirim ke email pengirim.
  */
 class PertanyaanController extends Controller
 {
@@ -35,6 +37,39 @@ class PertanyaanController extends Controller
             'totalSemua'     => Pertanyaan::count(),
             'statusAktif'    => $statusAktif,
         ]);
+    }
+
+    public function show(Pertanyaan $pertanyaan)
+    {
+        return view('admin.pertanyaan.show', ['pertanyaan' => $pertanyaan]);
+    }
+
+    /** Simpan balasan, kirim ke email pengirim, dan tandai dibalas. Gagal kirim = tidak ditandai dibalas. */
+    public function balas(Request $request, Pertanyaan $pertanyaan)
+    {
+        $data = $request->validate([
+            'balasan' => ['required', 'string', 'min:3', 'max:2000'],
+        ], [
+            'balasan.required' => 'Isi balasan tidak boleh kosong.',
+            'balasan.min'      => 'Balasan terlalu pendek.',
+            'balasan.max'      => 'Balasan maksimal 2000 karakter.',
+        ]);
+
+        try {
+            Mail::to($pertanyaan->email)->send(new BalasanPertanyaan($pertanyaan, $data['balasan']));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->with('error', 'Email gagal terkirim, balasan belum disimpan. Periksa pengaturan email lalu coba lagi.');
+        }
+
+        $pertanyaan->update([
+            'balasan'    => $data['balasan'],
+            'status'     => Pertanyaan::STATUS_DIBALAS,
+            'dibalas_at' => now(),
+        ]);
+
+        return redirect()->route('pertanyaan.index')->with('success', 'Balasan untuk ' . $pertanyaan->nama . ' terkirim ke ' . $pertanyaan->email . '.');
     }
 
     public function updateStatus(Request $request, Pertanyaan $pertanyaan)

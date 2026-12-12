@@ -7,6 +7,7 @@ use App\Models\Pertanyaan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -571,6 +572,44 @@ class LaundryTest extends TestCase
         $this->post(route('pesanan.bayar', $p), ['metode_bayar' => 'Tidak Ada'])->assertSessionHasErrors('metode_bayar');
     }
 
+    public function test_admin_membalas_pertanyaan_di_website_dan_email_terkirim(): void
+    {
+        Mail::fake();
+        $t = Pertanyaan::create(['nama' => 'Sinta', 'email' => 'sinta@x.test', 'pertanyaan' => 'Apakah buka hari Minggu?']);
+        $this->actingAs(User::factory()->admin()->create());
+
+        // tombol Balas mengarah ke halaman di website, bukan mailto
+        $this->get(route('pertanyaan.index'))->assertOk()
+            ->assertSee(route('pertanyaan.show', $t), false)->assertDontSee('mailto:', false);
+        $this->get(route('pertanyaan.show', $t))->assertOk()->assertSee('Apakah buka hari Minggu?')->assertSee('Kirim balasan');
+
+        $this->post(route('pertanyaan.balas', $t), ['balasan' => ''])->assertSessionHasErrors('balasan');
+        Mail::assertNothingSent();
+
+        $this->post(route('pertanyaan.balas', $t), ['balasan' => 'Kami buka setiap hari 08.00-20.00.'])
+            ->assertRedirect(route('pertanyaan.index'))->assertSessionHas('success');
+
+        Mail::assertSent(\App\Mail\BalasanPertanyaan::class, fn ($m) => $m->hasTo('sinta@x.test') && $m->isiBalasan === 'Kami buka setiap hari 08.00-20.00.');
+        $t = $t->fresh();
+        $this->assertSame(Pertanyaan::STATUS_DIBALAS, $t->status);
+        $this->assertSame('Kami buka setiap hari 08.00-20.00.', $t->balasan);
+        $this->assertNotNull($t->dibalas_at);
+        $this->get(route('pertanyaan.show', $t))->assertSee('BALASAN TERAKHIR');
+    }
+
+    public function test_balas_pertanyaan_hanya_admin(): void
+    {
+        Mail::fake();
+        $t = Pertanyaan::create(['nama' => 'Tamu', 'email' => 't@x.test', 'pertanyaan' => 'Ada layanan express?']);
+
+        $this->post(route('pertanyaan.balas', $t), ['balasan' => 'Halo'])->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_PELANGGAN]));
+        $this->get(route('pertanyaan.show', $t))->assertRedirect(route('portal.dashboard'));
+        $this->post(route('pertanyaan.balas', $t), ['balasan' => 'Halo'])->assertRedirect(route('portal.dashboard'));
+        Mail::assertNothingSent();
+        $this->assertSame(Pertanyaan::STATUS_BARU, $t->fresh()->status);
+    }
+
     public function test_dashboard_kosong_tidak_error_dan_sidebar_lengkap(): void
     {
         $this->actingAs(User::factory()->admin()->create());
@@ -597,7 +636,7 @@ class LaundryTest extends TestCase
         $this->assertDatabaseHas('pertanyaan', ['nama' => 'Sinta', 'email' => 'sinta@x.test', 'status' => 'baru']);
 
         // Halaman terima kasih memakai data flash; dibuka tanpa kiriman -> ke beranda
-        $this->get(route('question.thanks'))->assertOk()->assertSee('Sinta');
+        $this->get(route('question.thanks'))->assertOk()->assertSee('Sinta')->assertSee('Terima kasih')->assertSee('Balasan dikirim ke email');
         $this->get(route('question.thanks'))->assertRedirect(route('home'));
 
         $t = Pertanyaan::first();

@@ -50,9 +50,6 @@
                     @forelse ($dataPertanyaan as $t)
                         @php
                             $dibalas = $t->status === \App\Models\Pertanyaan::STATUS_DIBALAS;
-                            $mailto  = 'mailto:' . $t->email
-                                . '?subject=' . rawurlencode('Balasan pertanyaan Anda - Dhafin Laundry')
-                                . '&body=' . rawurlencode('Halo ' . $t->nama . ",\n\n");
                         @endphp
                         <tr>
                             <td class="text-nowrap">{{ $t->created_at->format('d/m/Y H:i') }}</td>
@@ -68,7 +65,7 @@
                                 @endif
                             </td>
                             <td class="text-nowrap">
-                                <a href="{{ $mailto }}" class="btn btn-info btn-sm">Balas</a>
+                                <a href="{{ route('pertanyaan.show', $t) }}" class="btn btn-info btn-sm">{{ $dibalas ? 'Lihat balasan' : 'Balas' }}</a>
                                 <form action="{{ route('pertanyaan.status', $t) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('PATCH')

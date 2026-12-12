@@ -15,7 +15,7 @@ class Pertanyaan extends Model
     public const STATUS_DIBALAS = 'dibalas';
     public const STATUS         = [self::STATUS_BARU, self::STATUS_DIBALAS];
 
-    protected $fillable = ['nama', 'email', 'pertanyaan', 'status', 'dibalas_at'];
+    protected $fillable = ['nama', 'email', 'pertanyaan', 'balasan', 'status', 'dibalas_at'];
 
     protected function casts(): array
     {
