@@ -9,6 +9,17 @@
         'tombol' => ['url' => route('user.create'), 'teks' => 'Tambah User', 'kelas' => 'btn-success text-white'],
     ])
 
+    @php
+        $urlTab = fn ($r) => route('user.index', array_filter(['role' => $r], fn ($v) => filled($v)));
+        $tabs = [
+            ['key' => '',                                'label' => 'Semua',     'url' => $urlTab(''),                                'count' => $totalUser],
+            ['key' => \App\Models\User::ROLE_ADMIN,     'label' => 'Admin',     'url' => $urlTab(\App\Models\User::ROLE_ADMIN),     'count' => (int) ($hitungRole[\App\Models\User::ROLE_ADMIN] ?? 0)],
+            ['key' => \App\Models\User::ROLE_PELANGGAN, 'label' => 'Pelanggan', 'url' => $urlTab(\App\Models\User::ROLE_PELANGGAN), 'count' => (int) ($hitungRole[\App\Models\User::ROLE_PELANGGAN] ?? 0)],
+        ];
+    @endphp
+
+    @include('partials.tabs', ['tabs' => $tabs, 'aktif' => $roleAktif, 'label' => 'Filter role user'])
+
     <div class="card border-0 shadow mb-4">
         <div class="table-responsive">
             <table class="table table-centered table-nowrap mb-0 rounded">
@@ -21,7 +32,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($dataUser as $u)
+                    @forelse ($dataUser as $u)
                         <tr>
                             <td>{{ $u->name }}</td>
                             <td>{{ $u->email }}</td>
@@ -38,7 +49,9 @@
                                 @endif
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr><td colspan="4" class="text-center text-muted py-5">Tidak ada user.</td></tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>

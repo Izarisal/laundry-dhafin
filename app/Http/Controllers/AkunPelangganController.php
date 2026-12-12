@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
  */
 class AkunPelangganController extends Controller
 {
+    private const FILTER = ['sudah', 'belum'];
+
     public function index(Request $request)
     {
         $query = User::query()
@@ -20,6 +22,14 @@ class AkunPelangganController extends Controller
             ->withMax('pesanan as pesanan_terakhir', 'created_at')
             ->orderBy('name');
 
+        // Tab: sudah / belum pernah memesan (nilai lain diabaikan = semua akun)
+        $filter = in_array($request->query('filter'), self::FILTER, true) ? $request->query('filter') : '';
+        if ($filter === 'sudah') {
+            $query->has('pesanan');
+        } elseif ($filter === 'belum') {
+            $query->doesntHave('pesanan');
+        }
+
         if ($request->filled('q')) {
             $kata = $request->q;
             $query->where(function ($q) use ($kata) {
@@ -28,9 +38,13 @@ class AkunPelangganController extends Controller
             });
         }
 
+        $akun = User::where('role', User::ROLE_PELANGGAN);
+
         return view('admin.akun-pelanggan.index', [
             'dataPelanggan' => $query->paginate(10)->withQueryString(),
-            'totalAkun'     => User::where('role', User::ROLE_PELANGGAN)->count(),
+            'totalAkun'     => (clone $akun)->count(),
+            'jumlahSudah'   => (clone $akun)->has('pesanan')->count(),
+            'filterAktif'   => $filter,
         ]);
     }
 }

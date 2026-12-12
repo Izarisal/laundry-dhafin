@@ -5,12 +5,26 @@
 @section('content')
     @include('partials.page-header', [
         'judul' => 'Data Pelanggan',
-        'sub'   => $totalAkun . ' akun pelanggan terdaftar. Ubah atau hapus akun lewat menu Data User.',
+        'sub'   => $totalAkun . ' akun terdaftar. Ubah atau hapus akun lewat menu Data User.',
     ])
+
+    @php
+        $urlTab = fn ($f) => route('akun-pelanggan.index', array_filter(['filter' => $f, 'q' => request('q')], fn ($v) => filled($v)));
+        $tabs = [
+            ['key' => '',      'label' => 'Semua Akun',           'url' => $urlTab(''),      'count' => $totalAkun],
+            ['key' => 'sudah', 'label' => 'Sudah Pernah Memesan', 'url' => $urlTab('sudah'), 'count' => $jumlahSudah],
+            ['key' => 'belum', 'label' => 'Belum Pernah Memesan', 'url' => $urlTab('belum'), 'count' => $totalAkun - $jumlahSudah],
+        ];
+    @endphp
+
+    @include('partials.tabs', ['tabs' => $tabs, 'aktif' => $filterAktif, 'label' => 'Filter akun pelanggan'])
 
     <div class="card border-0 shadow mb-4">
         <div class="card-body border-bottom">
             <form method="GET" action="{{ route('akun-pelanggan.index') }}" class="row g-2">
+                @if ($filterAktif !== '')
+                    <input type="hidden" name="filter" value="{{ $filterAktif }}">
+                @endif
                 <div class="col-8 col-md-9">
                     <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Cari nama / email" aria-label="Cari pelanggan">
                 </div>

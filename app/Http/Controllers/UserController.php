@@ -11,9 +11,21 @@ use Illuminate\Validation\Rule;
  */
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $data['dataUser'] = User::orderBy('name')->get();
+        // Tab role: nilai di luar daftar role diabaikan (= semua)
+        $role  = in_array($request->query('role'), User::ROLES, true) ? $request->query('role') : '';
+        $query = User::orderBy('name');
+        if ($role !== '') {
+            $query->where('role', $role);
+        }
+
+        $hitung = User::query()->selectRaw('role, COUNT(*) as total')->groupBy('role')->pluck('total', 'role');
+
+        $data['dataUser']   = $query->get();
+        $data['roleAktif']  = $role;
+        $data['hitungRole'] = $hitung;
+        $data['totalUser']  = (int) $hitung->sum();
         return view('admin.user.index', $data);
     }
 

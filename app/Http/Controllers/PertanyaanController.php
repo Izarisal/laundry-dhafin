@@ -16,8 +16,9 @@ class PertanyaanController extends Controller
     {
         $query = Pertanyaan::query()->latest();
 
-        if ($request->filled('status') && in_array($request->status, Pertanyaan::STATUS, true)) {
-            $query->where('status', $request->status);
+        $statusAktif = in_array($request->query('status'), Pertanyaan::STATUS, true) ? $request->query('status') : '';
+        if ($statusAktif !== '') {
+            $query->where('status', $statusAktif);
         }
         if ($request->filled('q')) {
             $kata = $request->q;
@@ -30,7 +31,9 @@ class PertanyaanController extends Controller
 
         return view('admin.pertanyaan.index', [
             'dataPertanyaan' => $query->paginate(10)->withQueryString(),
-            'jumlahBaru'     => Pertanyaan::baru()->count(),
+            'jumlahBaru'     => $jumlahBaru = Pertanyaan::baru()->count(),
+            'totalSemua'     => Pertanyaan::count(),
+            'statusAktif'    => $statusAktif,
         ]);
     }
 

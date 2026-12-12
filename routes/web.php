@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AkunPelangganController;
+use App\Http\Controllers\AntarJemputController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
@@ -70,6 +71,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('pelanggan', PelangganController::class)->except('show');
         Route::patch('pelanggan/{pelanggan}/status', [PelangganController::class, 'updateStatus'])
             ->name('pelanggan.status');
+
+        // Antar/Jemput: pesanan siap yang diantar kurir (bukan pelanggan.* agar menu "Data Pesanan" tidak ikut aktif)
+        Route::get('antar-jemput', [AntarJemputController::class, 'index'])->name('antar-jemput.index');
+        Route::patch('antar-jemput/{pelanggan}/selesai', [AntarJemputController::class, 'selesai'])->name('antar-jemput.selesai');
 
         Route::resource('user', UserController::class)->except('show');
 

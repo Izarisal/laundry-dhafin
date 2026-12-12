@@ -74,6 +74,29 @@ class Pelanggan extends Model
         return $query->where('status_cucian', '!=', self::STATUS_SELESAI);
     }
 
+    /** Siap diantar kurir: status "Siap Diantar/Diambil" DAN antar-jemput (antar/ambil sendiri tidak ikut). */
+    public function scopeSiapAntarJemput($query)
+    {
+        return $query->where('status_cucian', self::STATUS_SIAP)->where('antar_jemput', true);
+    }
+
+    /** Riwayat pengantaran kurir: antar-jemput yang sudah Selesai. */
+    public function scopeRiwayatAntarJemput($query)
+    {
+        return $query->where('status_cucian', self::STATUS_SELESAI)->where('antar_jemput', true);
+    }
+
+    /** Nomor HP dinormalisasi ke format internasional tanpa "+" (62...) untuk wa.me. */
+    public function nomorWa(): string
+    {
+        $angka = preg_replace('/\D+/', '', (string) $this->nomor_hp);
+        if (str_starts_with($angka, '62')) {
+            return $angka;
+        }
+
+        return '62' . ltrim($angka, '0');
+    }
+
     /** Posisi tahap saat ini, 1-5 (untuk progress stepper). */
     public function tahapKe(): int
     {

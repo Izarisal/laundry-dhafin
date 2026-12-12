@@ -231,4 +231,16 @@ a { color: var(--dl-navy); }
 .text-gray-500, .text-muted { color: var(--dl-muted) !important; }
 .text-primary { color: var(--dl-navy) !important; }
 
+/* ---------- Tab (partials/tabs.blade.php) ---------- */
+.dl-tabs { display: flex; gap: .25rem; margin: 0 0 1.25rem; border-bottom: 1px solid var(--dl-line); overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.dl-tabs::-webkit-scrollbar { display: none; }
+.dl-tab { position: relative; display: inline-flex; align-items: center; gap: .45rem; flex: 0 0 auto; min-height: 44px; padding: .55rem .95rem; margin-bottom: -1px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--dl-muted); font: inherit; font-size: .92rem; font-weight: 600; text-decoration: none; cursor: pointer; transition: color .15s ease, border-color .15s ease; }
+.dl-tab:hover { color: var(--dl-ink); text-decoration: none; }
+.dl-tab.is-active, .dl-tab.is-active:hover { color: var(--dl-navy); font-weight: 700; border-bottom-color: var(--dl-amber); }
+.dl-tab:focus-visible { outline: 3px solid var(--dl-navy); outline-offset: -3px; border-radius: 8px; }
+.dl-tab__count { display: inline-block; min-width: 1.4rem; padding: .05rem .45rem; border-radius: 999px; background: #F1F5F9; color: var(--dl-muted); font-size: .72rem; font-weight: 700; line-height: 1.35; text-align: center; font-variant-numeric: tabular-nums; }
+.dl-tab.is-active .dl-tab__count { background: var(--dl-amber-soft); color: var(--dl-navy); }
+.dl-tabpanel[hidden] { display: none !important; }
+@media (min-width: 992px) { .dl-tab { min-height: 42px; } }
+
 @media (prefers-reduced-motion: reduce) { .lw-sidebar, .btn { transition: none; } .btn:hover { transform: none; } }

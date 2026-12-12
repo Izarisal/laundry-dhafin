@@ -10,6 +10,7 @@
         'pesan'   => '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
         'list'    => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
         'plus'    => '<path d="M12 5v14M5 12h14"/>',
+        'truk'    => '<path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/>',
         'home'    => '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     ];
     $svg = fn ($k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icon[$k] . '</svg>';
@@ -19,6 +20,7 @@
     $menuAdmin = [
         ['Dashboard',          'admin.dashboard',      'admin.dashboard',      'dash'],
         ['Data Pesanan',       'pelanggan.index',      'pelanggan.*',          'pesanan'],
+        ['Antar/Jemput',       'antar-jemput.index',   'antar-jemput.*',       'truk'],
         ['Data Pelanggan',     'akun-pelanggan.index', 'akun-pelanggan.*',     'users'],
         ['Data User',          'user.index',           'user.*',               'user'],
         ['Pertanyaan / Pesan', 'pertanyaan.index',     'pertanyaan.*',         'pesan'],

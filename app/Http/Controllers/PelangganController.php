@@ -27,7 +27,15 @@ class PelangganController extends Controller
             });
         }
 
+        // Jumlah pesanan per status untuk badge tab (satu query groupBy; tidak terpengaruh filter status)
+        $hitung = Pelanggan::query()
+            ->selectRaw('status_cucian, COUNT(*) as total')
+            ->groupBy('status_cucian')
+            ->pluck('total', 'status_cucian');
+
         $data['dataPelanggan'] = $query->paginate(10)->withQueryString();
+        $data['hitungStatus']  = $hitung;
+        $data['totalSemua']    = (int) $hitung->sum();
         return view('admin.pelanggan.index', $data);
     }
 
@@ -83,10 +91,14 @@ class PelangganController extends Controller
 
     private function validasi(Request $request): array
     {
-        return $request->validate([
+        $ada = $request->has('antar_jemput'); // form lama tanpa field ini = perilaku lama (tidak diubah)
+
+        $data = $request->validate([
+            'antar_jemput'      => ['nullable', 'boolean'],
             'user_id'           => ['nullable', Rule::exists('users', 'id')->where('role', User::ROLE_PELANGGAN)],
             'nama'              => ['required', 'string', 'max:100'],
-            'alamat'            => ['required', 'string', 'max:500'],
+            // Alamat wajib kecuali admin memilih antar & ambil sendiri (antar_jemput = 0).
+            'alamat'            => ['required_unless:antar_jemput,0', 'nullable', 'string', 'max:500'],
             'jenis_laundry'     => ['required', Rule::in(Pelanggan::JENIS_LAUNDRY)],
             'jenis_pengerjaan'  => ['required', Rule::in(Pelanggan::JENIS_PENGERJAAN)],
             'nomor_hp'          => ['required', 'regex:/^[0-9+\-\s]{8,20}$/'],
@@ -100,6 +112,7 @@ class PelangganController extends Controller
             'numeric'        => ':attribute harus berupa angka.',
             'total_kilo.min' => 'Total kilo minimal 0,1.',
             'nomor_hp.regex' => 'Nomor HP tidak valid (8-20 digit).',
+            'alamat.required_unless' => 'Alamat wajib diisi untuk antar-jemput.',
         ], [
             'nama'             => 'Nama',
             'alamat'           => 'Alamat',
@@ -110,5 +123,16 @@ class PelangganController extends Controller
             'status_cucian'    => 'Status cucian',
             'status_bayar'     => 'Status pembayaran',
         ]);
+
+        if ($ada) {
+            $data['antar_jemput'] = $request->boolean('antar_jemput');
+            if (! $data['antar_jemput']) {
+                $data['alamat'] = Pelanggan::ALAMAT_OUTLET;
+            }
+        } else {
+            unset($data['antar_jemput']); // biarkan default DB / nilai lama
+        }
+
+        return $data;
     }
 }

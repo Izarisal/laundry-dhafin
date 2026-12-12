@@ -239,6 +239,160 @@ class LaundryTest extends TestCase
         $this->assertNull($res->viewData('perubahan'));
     }
 
+    public function test_data_pesanan_merender_tab_dan_filter_status(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $this->pesanan('2026-01-10 08:00:00', ['nama' => 'Andi Diterima']);
+        $selesai = $this->pesanan('2026-01-11 08:00:00', ['nama' => 'Sinta Selesai']);
+        $selesai->update(['status_cucian' => Pelanggan::STATUS_SELESAI]);
+
+        $this->get(route('pelanggan.index'))
+            ->assertOk()
+            ->assertSee('role="tablist"', false)
+            ->assertSee('Siap Diantar/Diambil')
+            ->assertSee('Andi Diterima')
+            ->assertSee('Sinta Selesai');
+
+        $res = $this->get(route('pelanggan.index', ['status' => 'Selesai']))->assertOk();
+        $res->assertSee('Sinta Selesai')->assertDontSee('Andi Diterima');
+        $this->assertSame(1, $res->viewData('dataPelanggan')->total());
+        $this->assertSame(1, (int) $res->viewData('hitungStatus')['Selesai']);
+        $this->assertSame(2, $res->viewData('totalSemua'));
+    }
+
+    public function test_dashboard_merender_tab_dan_menjaga_tab_pada_filter_tahun(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->get(route('admin.dashboard', ['tab' => 'rekap']))
+            ->assertOk()
+            ->assertSee('data-dl-tabs', false)
+            ->assertSee('Rekap Bulanan')
+            ->assertSee('name="tab" value="rekap"', false);
+
+        // tab tidak valid -> kembali ke Ringkasan
+        $this->get(route('admin.dashboard', ['tab' => 'ngawur']))
+            ->assertOk()
+            ->assertSee('name="tab" value="ringkasan"', false);
+    }
+
+    public function test_tab_data_pelanggan_user_dan_pertanyaan(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $sudah = User::factory()->create(['name' => 'Rani Sudah', 'role' => User::ROLE_PELANGGAN]);
+        User::factory()->create(['name' => 'Dina Belum', 'role' => User::ROLE_PELANGGAN]);
+        $this->pesanan('2026-02-01 08:00:00', ['nama' => 'Rani', 'user_id' => $sudah->id]);
+        Pertanyaan::create(['nama' => 'Sinta', 'email' => 's@x.test', 'pertanyaan' => 'Ada express?', 'status' => Pertanyaan::STATUS_BARU]);
+        Pertanyaan::create(['nama' => 'Tono', 'email' => 't@x.test', 'pertanyaan' => 'Jam buka?', 'status' => Pertanyaan::STATUS_DIBALAS]);
+        $this->actingAs($admin);
+
+        // Data Pelanggan
+        $res = $this->get(route('akun-pelanggan.index'))->assertOk()->assertSee('role="tablist"', false);
+        $this->assertSame(2, $res->viewData('totalAkun'));
+        $this->assertSame(1, $res->viewData('jumlahSudah'));
+        $this->get(route('akun-pelanggan.index', ['filter' => 'sudah']))->assertSee('Rani Sudah')->assertDontSee('Dina Belum');
+        $this->get(route('akun-pelanggan.index', ['filter' => 'belum']))->assertSee('Dina Belum')->assertDontSee('Rani Sudah');
+        $this->get(route('akun-pelanggan.index', ['filter' => 'ngawur']))->assertOk()->assertSee('Rani Sudah')->assertSee('Dina Belum');
+
+        // Data User
+        $res = $this->get(route('user.index'))->assertOk()->assertSee('role="tablist"', false);
+        $this->assertSame(3, $res->viewData('totalUser'));
+        $this->get(route('user.index', ['role' => 'admin']))->assertOk()->assertDontSee('Rani Sudah');
+        $this->get(route('user.index', ['role' => 'pelanggan']))->assertSee('Rani Sudah')->assertSee('Dina Belum');
+        $this->get(route('user.index', ['role' => 'ngawur']))->assertOk()->assertSee('Rani Sudah');
+
+        // Pertanyaan / Pesan (tautan lama ?status=baru tetap valid)
+        $res = $this->get(route('pertanyaan.index'))->assertOk()->assertSee('role="tablist"', false);
+        $this->assertSame(2, $res->viewData('totalSemua'));
+        $this->assertSame(1, $res->viewData('jumlahBaru'));
+        $this->get(route('pertanyaan.index', ['status' => 'baru']))->assertSee('Sinta')->assertDontSee('Tono');
+        $this->get(route('pertanyaan.index', ['status' => 'dibalas']))->assertSee('Tono')->assertDontSee('Sinta');
+    }
+
+    public function test_antar_jemput_hanya_menampilkan_siap_dan_antar_jemput(): void
+    {
+        $siap = fn (string $nama, bool $kurir, string $status = Pelanggan::STATUS_SIAP, ?int $userId = null) =>
+            Pelanggan::create($this->payload(['nama' => $nama, 'antar_jemput' => $kurir, 'status_cucian' => $status, 'user_id' => $userId, 'nomor_hp' => '081234567890']));
+
+        $siap('Kurir Siap', true);
+        $siap('Ambil Sendiri', false);
+        $siap('Kurir Dicuci', true, Pelanggan::STATUS_DICUCI);
+        $siap('Kurir Selesai', true, Pelanggan::STATUS_SELESAI);
+
+        $this->actingAs(User::factory()->admin()->create());
+
+        $res = $this->get(route('antar-jemput.index'))->assertOk()
+            ->assertSee('Kurir Siap')
+            ->assertSee('wa.me/6281234567890', false)
+            ->assertSee('role="tablist"', false)
+            ->assertDontSee('Ambil Sendiri')->assertDontSee('Kurir Dicuci')->assertDontSee('Kurir Selesai');
+        $this->assertSame(1, $res->viewData('jumlahSiap'));
+        $this->assertSame(1, $res->viewData('jumlahRiwayat'));
+
+        $this->get(route('antar-jemput.index', ['tab' => 'riwayat']))->assertOk()
+            ->assertSee('Kurir Selesai')->assertDontSee('Kurir Siap')->assertDontSee('Tandai Selesai');
+        $this->get(route('antar-jemput.index', ['q' => 'tidak-ada']))->assertOk()->assertDontSee('Kurir Siap');
+    }
+
+    public function test_antar_jemput_tandai_selesai_membuat_notifikasi_dan_menolak_yang_tidak_valid(): void
+    {
+        $pelanggan = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
+        $p = Pelanggan::create($this->payload(['user_id' => $pelanggan->id, 'antar_jemput' => true, 'status_cucian' => Pelanggan::STATUS_SIAP, 'status_bayar' => Pelanggan::BAYAR_BELUM]));
+        $sendiri = Pelanggan::create($this->payload(['antar_jemput' => false, 'status_cucian' => Pelanggan::STATUS_SIAP]));
+        $dicuci  = Pelanggan::create($this->payload(['antar_jemput' => true, 'status_cucian' => Pelanggan::STATUS_DICUCI]));
+
+        $this->actingAs(User::factory()->admin()->create());
+
+        // belum lunas pun boleh diselesaikan; notifikasi pelanggan terpicu
+        $this->patch(route('antar-jemput.selesai', $p))->assertSessionHas('success');
+        $this->assertSame(Pelanggan::STATUS_SELESAI, $p->fresh()->status_cucian);
+        $this->assertSame(1, \App\Models\Notifikasi::where('pelanggan_id', $p->pelanggan_id)->where('judul', 'Pesanan selesai')->count());
+
+        // antar/ambil sendiri atau belum siap ditolak
+        $this->patch(route('antar-jemput.selesai', $sendiri))->assertSessionHas('error');
+        $this->patch(route('antar-jemput.selesai', $dicuci))->assertSessionHas('error');
+        $this->assertSame(Pelanggan::STATUS_SIAP, $sendiri->fresh()->status_cucian);
+        $this->assertSame(Pelanggan::STATUS_DICUCI, $dicuci->fresh()->status_cucian);
+    }
+
+    public function test_antar_jemput_tidak_bisa_diakses_pelanggan_dan_tamu(): void
+    {
+        $this->get(route('antar-jemput.index'))->assertRedirect(route('login'));
+
+        $p = Pelanggan::create($this->payload(['antar_jemput' => true, 'status_cucian' => Pelanggan::STATUS_SIAP]));
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_PELANGGAN]));
+        $this->get(route('antar-jemput.index'))->assertRedirect(route('portal.dashboard'));
+        $this->patch(route('antar-jemput.selesai', $p))->assertRedirect(route('portal.dashboard'));
+        $this->assertSame(Pelanggan::STATUS_SIAP, $p->fresh()->status_cucian);
+    }
+
+    public function test_form_admin_memiliki_pengambilan_dan_alamat_outlet_untuk_antar_sendiri(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $this->get(route('pelanggan.create'))->assertOk()->assertSee('name="antar_jemput"', false);
+
+        // antar sendiri: alamat tidak wajib dan diganti alamat outlet
+        $this->post(route('pelanggan.store'), $this->payloadAdmin(['antar_jemput' => '0', 'alamat' => '']))->assertRedirect(route('pelanggan.index'));
+        $a = Pelanggan::latest('pelanggan_id')->first();
+        $this->assertFalse($a->antar_jemput);
+        $this->assertSame(Pelanggan::ALAMAT_OUTLET, $a->alamat);
+
+        // antar-jemput: alamat wajib
+        $this->post(route('pelanggan.store'), $this->payloadAdmin(['antar_jemput' => '1', 'alamat' => '']))->assertSessionHasErrors('alamat');
+        $this->post(route('pelanggan.store'), $this->payloadAdmin(['antar_jemput' => '1']))->assertRedirect(route('pelanggan.index'));
+        $b = Pelanggan::latest('pelanggan_id')->first();
+        $this->assertTrue($b->antar_jemput);
+        $this->assertSame('Jl. Melati 1', $b->alamat);
+
+        // tanpa field (form lama): perilaku lama, alamat tetap & nilai lama tidak berubah
+        $this->put(route('pelanggan.update', $b), $this->payloadAdmin(['alamat' => 'Jl. Baru 2']))->assertRedirect(route('pelanggan.index'));
+        $this->assertTrue($b->fresh()->antar_jemput);
+        $this->assertSame('Jl. Baru 2', $b->fresh()->alamat);
+
+        // badge jenis pengambilan di Data Pesanan
+        $this->get(route('pelanggan.index'))->assertSee('Antar-jemput')->assertSee('Antar sendiri');
+    }
+
     public function test_dashboard_kosong_tidak_error_dan_sidebar_lengkap(): void
     {
         $this->actingAs(User::factory()->admin()->create());
@@ -248,6 +402,7 @@ class LaundryTest extends TestCase
             ->assertSee('Data Pesanan')
             ->assertSee('Data Pelanggan')
             ->assertSee('Data User')
+            ->assertSee('Antar/Jemput')
             ->assertSee('Pertanyaan / Pesan')
             ->assertDontSee('Segera');
     }
@@ -315,6 +470,7 @@ class LaundryTest extends TestCase
         $this->get(route('user.edit', $u))->assertOk()->assertSee($u->email);
         $this->get(route('akun-pelanggan.index'))->assertOk();
         $this->get(route('pertanyaan.index'))->assertOk();
+        $this->get(route('antar-jemput.index'))->assertOk();
 
         $this->actingAs($u);
         $this->get(route('portal.dashboard'))->assertOk();

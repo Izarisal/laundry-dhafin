@@ -3,29 +3,33 @@
 @section('title', 'Pertanyaan / Pesan')
 
 @section('content')
-    @php $semuaStatus = \App\Models\Pertanyaan::STATUS; @endphp
-
     @include('partials.page-header', [
         'judul' => 'Pertanyaan / Pesan',
         'sub'   => $jumlahBaru > 0 ? $jumlahBaru . ' pertanyaan baru menunggu balasan.' : 'Semua pertanyaan sudah dibalas. 🎉',
     ])
 
+    @php
+        $urlTab = fn ($s) => route('pertanyaan.index', array_filter(['status' => $s, 'q' => request('q')], fn ($v) => filled($v)));
+        $tabs = [
+            ['key' => '',                                       'label' => 'Semua',   'url' => $urlTab(''),                                       'count' => $totalSemua],
+            ['key' => \App\Models\Pertanyaan::STATUS_BARU,    'label' => 'Baru',    'url' => $urlTab(\App\Models\Pertanyaan::STATUS_BARU),    'count' => $jumlahBaru],
+            ['key' => \App\Models\Pertanyaan::STATUS_DIBALAS, 'label' => 'Dibalas', 'url' => $urlTab(\App\Models\Pertanyaan::STATUS_DIBALAS), 'count' => $totalSemua - $jumlahBaru],
+        ];
+    @endphp
+
+    @include('partials.tabs', ['tabs' => $tabs, 'aktif' => $statusAktif, 'label' => 'Filter status pertanyaan'])
+
     <div class="card border-0 shadow mb-4">
         <div class="card-body border-bottom">
             <form method="GET" action="{{ route('pertanyaan.index') }}" class="row g-2">
-                <div class="col-12 col-md-5">
+                @if ($statusAktif !== '')
+                    <input type="hidden" name="status" value="{{ $statusAktif }}">
+                @endif
+                <div class="col-12 col-md-9">
                     <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Cari nama / email / isi pertanyaan" aria-label="Cari pertanyaan">
                 </div>
-                <div class="col-8 col-md-4">
-                    <select name="status" class="form-select" aria-label="Filter status">
-                        <option value="">Semua status</option>
-                        @foreach ($semuaStatus as $s)
-                            <option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst($s) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-4 col-md-3 d-grid d-md-flex gap-2">
-                    <button class="btn btn-primary" type="submit">Filter</button>
+                <div class="col-12 col-md-3 d-grid d-md-flex gap-2">
+                    <button class="btn btn-primary" type="submit">Cari</button>
                     <a href="{{ route('pertanyaan.index') }}" class="btn btn-outline-gray-600">Reset</a>
                 </div>
             </form>

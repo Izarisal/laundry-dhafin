@@ -27,6 +27,13 @@
         $svg = fn ($k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $ikon[$k] . '</svg>';
 
         $urutanStatus = \App\Models\Pelanggan::STATUS;
+
+        $tabDash = [
+            ['key' => 'ringkasan', 'label' => 'Ringkasan'],
+            ['key' => 'rekap',     'label' => 'Rekap Bulanan'],
+            ['key' => 'terbaru',   'label' => 'Pesanan Terbaru'],
+        ];
+        $tabAktif = in_array(request('tab'), array_column($tabDash, 'key'), true) ? request('tab') : 'ringkasan';
     @endphp
 
     {{-- Judul + filter tahun --}}
@@ -37,6 +44,7 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <form method="GET" action="{{ route('admin.dashboard') }}" class="dl-filter">
+                <input type="hidden" name="tab" value="{{ $tabAktif }}" data-tab-input>
                 <label for="filterTahun">Tahun rekap</label>
                 <select id="filterTahun" name="tahun" class="form-select form-select-sm" onchange="this.form.submit()">
                     @foreach ($tahunTersedia as $t)
@@ -102,7 +110,10 @@
         </div>
     </div>
 
-    {{-- Grafik + ringkasan tahun --}}
+    @include('partials.tabs', ['tabs' => $tabDash, 'aktif' => $tabAktif, 'tipe' => 'button', 'panelPrefix' => 'dash', 'label' => 'Bagian dashboard'])
+
+    {{-- Panel: Ringkasan (grafik + ringkasan tahun) --}}
+    <div id="dash-ringkasan" class="dl-tabpanel" role="tabpanel" aria-labelledby="tab-dash-ringkasan" data-tabpanel="ringkasan" @if ($tabAktif !== 'ringkasan') hidden @endif>
     <div class="row g-3 mb-4">
         <div class="col-lg-8">
             <div class="dl-panel h-100">
@@ -141,7 +152,10 @@
         </div>
     </div>
 
-    {{-- Tabel rekapitulasi bulanan --}}
+    </div>
+
+    {{-- Panel: Rekap Bulanan --}}
+    <div id="dash-rekap" class="dl-tabpanel" role="tabpanel" aria-labelledby="tab-dash-rekap" data-tabpanel="rekap" @if ($tabAktif !== 'rekap') hidden @endif>
     <div class="dl-panel mb-4">
         <div class="dl-panel__head">
             <h2>Rekapitulasi Pendapatan {{ $tahun }}</h2>
@@ -183,7 +197,10 @@
         </div>
     </div>
 
-    {{-- Pesanan terbaru + ubah status cepat --}}
+    </div>
+
+    {{-- Panel: Pesanan Terbaru + ubah status cepat --}}
+    <div id="dash-terbaru" class="dl-tabpanel" role="tabpanel" aria-labelledby="tab-dash-terbaru" data-tabpanel="terbaru" @if ($tabAktif !== 'terbaru') hidden @endif>
     <div class="dl-panel mb-4">
         <div class="dl-panel__head">
             <h2>Pesanan Terbaru</h2>
@@ -255,6 +272,7 @@
             </table>
         </div>
     </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -277,6 +295,7 @@
             Chart.defaults.color = '#64748B';
 
             var chart = null;
+            window.dlChartOmzet = function () { return chart; };
 
             function bangun(tipe) {
                 if (chart) chart.destroy();
@@ -333,10 +352,54 @@
 
             bangun('bar');
 
+            // Setelah panel Ringkasan tampil lagi, ukur ulang kanvas
+            window.dlResizeChart = function () { if (chart) { chart.resize(); chart.update('none'); } };
+
             document.querySelectorAll('[data-chart-type]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     document.querySelectorAll('[data-chart-type]').forEach(function (b) { b.classList.toggle('is-on', b === btn); });
                     bangun(btn.getAttribute('data-chart-type'));
+                });
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            var nav = document.querySelector('[data-dl-tabs]');
+            if (!nav) return;
+            var tabs   = Array.prototype.slice.call(nav.querySelectorAll('[data-tab]'));
+            var panels = document.querySelectorAll('[data-tabpanel]');
+            var input  = document.querySelector('[data-tab-input]');
+
+            function pilih(key, fokus) {
+                tabs.forEach(function (t) {
+                    var on = t.getAttribute('data-tab') === key;
+                    t.classList.toggle('is-active', on);
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                    t.setAttribute('tabindex', on ? '0' : '-1');
+                    if (on && fokus) t.focus();
+                });
+                panels.forEach(function (p) { p.hidden = p.getAttribute('data-tabpanel') !== key; });
+                if (input) input.value = key;
+
+                try {
+                    var u = new URL(window.location.href);
+                    u.searchParams.set('tab', key);
+                    history.replaceState(null, '', u.toString());
+                } catch (e) {}
+
+                if (key === 'ringkasan' && window.dlResizeChart) window.dlResizeChart();
+            }
+
+            tabs.forEach(function (t, i) {
+                t.addEventListener('click', function () { pilih(t.getAttribute('data-tab'), false); });
+                t.addEventListener('keydown', function (e) {
+                    var j = null;
+                    if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+                    else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+                    else if (e.key === 'Home') j = 0;
+                    else if (e.key === 'End') j = tabs.length - 1;
+                    if (j !== null) { e.preventDefault(); pilih(tabs[j].getAttribute('data-tab'), true); }
                 });
             });
         })();
