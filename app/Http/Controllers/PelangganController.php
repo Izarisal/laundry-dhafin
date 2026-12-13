@@ -16,15 +16,39 @@ class PelangganController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Pelanggan::with('user')->latest();
+        // Dua tab: "prioritas" (default; hanya yang sedang dikerjakan) dan "semua" (seluruh pesanan)
+        $tab = $request->query('tab') === 'semua' ? 'semua' : 'prioritas';
 
-        if ($request->filled('status')) {
-            $query->where('status_cucian', $request->status);
-        }
-        // Filter pembayaran (nilai tidak dikenal = semua)
-        $bayarAktif = in_array($request->query('bayar'), Pelanggan::STATUS_BAYAR, true) ? $request->query('bayar') : '';
-        if ($bayarAktif !== '') {
-            $query->where('status_bayar', $bayarAktif);
+        $query = Pelanggan::with('user');
+
+        $bayarAktif   = '';
+        $layananAktif = '';
+
+        if ($tab === 'prioritas') {
+            // Tanpa Siap Diantar/Diambil & Selesai. Urutan: deadline terdekat, lalu prioritas layanan & waktu masuk (lihat scopeUrutPrioritas)
+            $query->prioritasKerja()->urutPrioritas();
+
+            // Filter cepat layanan (nilai tidak dikenal = semua layanan)
+
+            $layananAktif = in_array($request->query('layanan'), [...array_keys(Pelanggan::FILTER_LAYANAN), 'mendesak'], true)
+                ? $request->query('layanan') : '';
+            if ($layananAktif === 'mendesak') {
+                $query->mendesak();
+            } elseif ($layananAktif !== '') {
+                $query->where('jenis_laundry', Pelanggan::FILTER_LAYANAN[$layananAktif]);
+            }
+        } else {
+            // Tab "Semua Laundry": tampilan semula, terbaru dulu
+            $query->latest();
+
+            if ($request->filled('status')) {
+                $query->where('status_cucian', $request->status);
+            }
+            // Filter pembayaran (nilai tidak dikenal = semua)
+            $bayarAktif = in_array($request->query('bayar'), Pelanggan::STATUS_BAYAR, true) ? $request->query('bayar') : '';
+            if ($bayarAktif !== '') {
+                $query->where('status_bayar', $bayarAktif);
+            }
         }
 
         if ($request->filled('q')) {
@@ -40,16 +64,27 @@ class PelangganController extends Controller
             ->groupBy('status_bayar')
             ->pluck('total', 'status_bayar');
 
-        // Jumlah pesanan per status untuk badge tab (satu query groupBy; tidak terpengaruh filter status)
+        // Jumlah pesanan per status untuk chip status (satu query groupBy; tidak terpengaruh filter status)
         $hitung = Pelanggan::query()
             ->selectRaw('status_cucian, COUNT(*) as total')
             ->groupBy('status_cucian')
             ->pluck('total', 'status_cucian');
 
+        // Jumlah per layanan (hanya pesanan yang sedang dikerjakan) untuk chip filter layanan
+        $hitungLayanan = Pelanggan::prioritasKerja()
+            ->selectRaw('jenis_laundry, COUNT(*) as total')
+            ->groupBy('jenis_laundry')
+            ->pluck('total', 'jenis_laundry');
+
+        $data['tab']           = $tab;
         $data['dataPelanggan'] = $query->paginate(10)->withQueryString();
         $data['hitungStatus']  = $hitung;
         $data['hitungBayar']   = $hitungBayar;
         $data['bayarAktif']    = $bayarAktif;
+        $data['layananAktif']  = $layananAktif;
+        $data['hitungLayanan'] = $hitungLayanan;
+        $data['jumlahMendesak'] = Pelanggan::prioritasKerja()->mendesak()->count();
+        $data['jumlahPrioritas'] = (int) $hitungLayanan->sum();
         $data['totalSemua']    = (int) $hitung->sum();
         return view('admin.pelanggan.index', $data);
     }

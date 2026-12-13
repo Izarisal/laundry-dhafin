@@ -10,48 +10,94 @@
     ])
 
     @php
-        $statusAktif = in_array(request('status'), \App\Models\Pelanggan::STATUS, true) ? request('status') : '';
+        $semua       = $tab === 'semua';
+        $statusAktif = $semua && in_array(request('status'), \App\Models\Pelanggan::STATUS, true) ? request('status') : '';
         $kataCari    = request('q');
-        $urlTab      = fn ($status) => route('pelanggan.index', array_filter(['status' => $status, 'bayar' => $bayarAktif, 'q' => $kataCari], fn ($v) => filled($v)));
-        $urlBayar    = fn ($bayar) => route('pelanggan.index', array_filter(['status' => $statusAktif, 'bayar' => $bayar, 'q' => $kataCari], fn ($v) => filled($v)));
-        $chipBayar   = [
-            ['', 'Semua pembayaran', $totalSemua],
-            [\App\Models\Pelanggan::BAYAR_BELUM, 'Belum Dibayar', (int) ($hitungBayar[\App\Models\Pelanggan::BAYAR_BELUM] ?? 0)],
-            [\App\Models\Pelanggan::BAYAR_MENUNGGU, 'Menunggu Konfirmasi', (int) ($hitungBayar[\App\Models\Pelanggan::BAYAR_MENUNGGU] ?? 0)],
-            [\App\Models\Pelanggan::BAYAR_LUNAS, 'Lunas', (int) ($hitungBayar[\App\Models\Pelanggan::BAYAR_LUNAS] ?? 0)],
+        // Semua URL membawa tab + filter aktif agar filter tidak saling menghapus (tab prioritas = default, tidak ditulis di URL)
+        $url = fn (array $p) => route('pelanggan.index', array_filter($p + ['tab' => $semua ? 'semua' : null, 'q' => $kataCari], fn ($v) => filled($v)));
+
+        $tabs = [
+            ['key' => 'prioritas', 'label' => 'Prioritas Laundry', 'url' => route('pelanggan.index'), 'count' => $jumlahPrioritas],
+            ['key' => 'semua',     'label' => 'Semua Laundry',     'url' => route('pelanggan.index', ['tab' => 'semua']), 'count' => $totalSemua],
         ];
 
-        $tabs = [['key' => '', 'label' => 'Semua', 'url' => $urlTab(''), 'count' => $totalSemua]];
-        foreach (\App\Models\Pelanggan::STATUS as $s) {
-            $tabs[] = ['key' => $s, 'label' => $s, 'url' => $urlTab($s), 'count' => (int) ($hitungStatus[$s] ?? 0)];
+        // Opsi dropdown "Filter": [nilai, label, jumlah]. Tab Semua = status cucian + pembayaran (dua bagian), tab Prioritas = layanan.
+        if ($semua) {
+            $opsiStatus = [['', 'Semua status', $totalSemua]];
+            foreach (\App\Models\Pelanggan::STATUS as $st) {
+                $opsiStatus[] = [$st, $st, (int) ($hitungStatus[$st] ?? 0)];
+            }
+            $opsiBayar = [
+                ['', 'Semua pembayaran', $totalSemua],
+                [\App\Models\Pelanggan::BAYAR_BELUM, 'Belum Dibayar', (int) ($hitungBayar[\App\Models\Pelanggan::BAYAR_BELUM] ?? 0)],
+                [\App\Models\Pelanggan::BAYAR_MENUNGGU, 'Menunggu Konfirmasi', (int) ($hitungBayar[\App\Models\Pelanggan::BAYAR_MENUNGGU] ?? 0)],
+                [\App\Models\Pelanggan::BAYAR_LUNAS, 'Lunas', (int) ($hitungBayar[\App\Models\Pelanggan::BAYAR_LUNAS] ?? 0)],
+            ];
+        } else {
+            $opsiLayanan = [
+                ['', 'Semua layanan', $jumlahPrioritas],
+                ['mendesak', 'Mendesak / Prioritas', $jumlahMendesak],
+                ['express', 'Express', (int) ($hitungLayanan['laundry express'] ?? 0)],
+                ['kiloan', 'Kiloan', (int) ($hitungLayanan['laundry kiloan'] ?? 0)],
+                ['satuan', 'Satuan', (int) ($hitungLayanan['laundry satuan'] ?? 0)],
+            ];
         }
+        $jumlahFilter = ($statusAktif !== '' ? 1 : 0) + ($bayarAktif !== '' ? 1 : 0) + ($layananAktif !== '' ? 1 : 0);
     @endphp
 
-    @include('partials.tabs', ['tabs' => $tabs, 'aktif' => $statusAktif, 'label' => 'Filter status pesanan'])
+    @include('partials.tabs', ['tabs' => $tabs, 'aktif' => $tab, 'label' => 'Daftar pesanan'])
 
-    <div class="dl-chips" role="group" aria-label="Filter pembayaran">
-        @foreach ($chipBayar as [$nilai, $label, $jumlah])
-            <a href="{{ $urlBayar($nilai) }}" class="dl-chip {{ $bayarAktif === $nilai ? 'is-active' : '' }} {{ $nilai === \App\Models\Pelanggan::BAYAR_MENUNGGU && $jumlah > 0 ? 'is-alert' : '' }}"
-                @if ($bayarAktif === $nilai) aria-current="true" @endif>{{ $label }} <span class="dl-chip__n">{{ $jumlah }}</span></a>
-        @endforeach
-    </div>
-
-    <div class="card border-0 shadow mb-4">
+    <div class="card border-0 shadow mb-4 dl-card--filter">
         <div class="card-body border-bottom">
             <form method="GET" action="{{ route('pelanggan.index') }}" class="row g-2">
+                @if ($semua)
+                    <input type="hidden" name="tab" value="semua">
+                @endif
                 @if ($statusAktif !== '')
                     <input type="hidden" name="status" value="{{ $statusAktif }}">
                 @endif
                 @if ($bayarAktif !== '')
                     <input type="hidden" name="bayar" value="{{ $bayarAktif }}">
                 @endif
-                <div class="col-12 col-md-9">
+                @if ($layananAktif !== '')
+                    <input type="hidden" name="layanan" value="{{ $layananAktif }}">
+                @endif
+                <div class="col-12 col-md-8">
                     <input type="text" name="q" value="{{ request('q') }}" class="form-control"
                         placeholder="Cari nama / nomor HP" aria-label="Cari nama atau nomor HP">
                 </div>
-                <div class="col-12 col-md-3 d-grid d-md-flex gap-2">
+                <div class="col-12 col-md-4 d-grid d-md-flex gap-2">
                     <button class="btn btn-primary" type="submit">Cari</button>
-                    <a href="{{ route('pelanggan.index') }}" class="btn btn-outline-gray-600">Reset</a>
+                    <a href="{{ route('pelanggan.index', $semua ? ['tab' => 'semua'] : []) }}" class="btn btn-outline-gray-600">Reset</a>
+
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-outline-gray-600 dl-filter-btn w-100" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">
+                            Filter
+                            @if ($jumlahFilter > 0)<span class="dl-filter-btn__n">{{ $jumlahFilter }}</span>@endif
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end dl-filter-menu">
+                            @if ($semua)
+                                <h6 class="dropdown-header">Status cucian</h6>
+                                @foreach ($opsiStatus as [$nilai, $label, $jumlah])
+                                    <a href="{{ $url(['status' => $nilai, 'bayar' => $bayarAktif]) }}" class="dropdown-item dl-filter-item {{ $statusAktif === $nilai ? 'is-active' : '' }}"
+                                        @if ($statusAktif === $nilai) aria-current="true" @endif><span>{{ $label }}</span><span class="dl-chip__n">{{ $jumlah }}</span></a>
+                                @endforeach
+                                <hr class="dropdown-divider">
+                                <h6 class="dropdown-header">Status pembayaran</h6>
+                                @foreach ($opsiBayar as [$nilai, $label, $jumlah])
+                                    <a href="{{ $url(['status' => $statusAktif, 'bayar' => $nilai]) }}" class="dropdown-item dl-filter-item {{ $bayarAktif === $nilai ? 'is-active' : '' }}"
+                                        @if ($bayarAktif === $nilai) aria-current="true" @endif><span>{{ $label }}</span><span class="dl-chip__n {{ $nilai === \App\Models\Pelanggan::BAYAR_MENUNGGU && $jumlah > 0 ? 'is-alert' : '' }}">{{ $jumlah }}</span></a>
+                                @endforeach
+                            @else
+                                <h6 class="dropdown-header">Layanan &amp; prioritas</h6>
+                                @foreach ($opsiLayanan as [$nilai, $label, $jumlah])
+                                    <a href="{{ $url(['layanan' => $nilai]) }}" class="dropdown-item dl-filter-item {{ $layananAktif === $nilai ? 'is-active' : '' }}"
+                                        @if ($layananAktif === $nilai) aria-current="true" @endif><span>{{ $label }}</span><span class="dl-chip__n {{ $nilai === 'mendesak' && $jumlah > 0 ? 'is-urgent' : '' }}">{{ $jumlah }}</span></a>
+                                @endforeach
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
@@ -64,6 +110,9 @@
                         <th class="border-0">Pelanggan</th>
                         <th class="border-0">Kontak</th>
                         <th class="border-0">Layanan</th>
+                        @unless ($semua)
+                            <th class="border-0">Masuk &amp; Estimasi Selesai</th>
+                        @endunless
                         <th class="border-0">Kilo</th>
                         <th class="border-0">Total Harga</th>
                         <th class="border-0">Pembayaran</th>
@@ -73,7 +122,8 @@
                 </thead>
                 <tbody>
                     @forelse ($dataPelanggan as $p)
-                        <tr>
+                        @php $level = $p->levelUrgensi(); @endphp
+                        <tr class="{{ ! $semua && in_array($level, ['terlambat', 'kritis'], true) ? 'dl-row--urgent' : '' }}">
                             <td>{{ $p->pelanggan_id }}</td>
                             <td>
                                 <div class="fw-bold">{{ $p->nama }}</div>
@@ -85,10 +135,14 @@
                             <td>{{ $p->nomor_hp }}</td>
                             <td>{{ ucfirst($p->jenis_laundry) }}<br><small class="text-muted">{{ $p->jenis_pengerjaan }}</small>
                                 <div class="mt-1"><span class="badge {{ $p->antar_jemput ? 'bg-info' : 'bg-secondary' }}">{{ $p->antar_jemput ? 'Antar-jemput' : 'Antar sendiri' }}</span></div></td>
+                            @unless ($semua)
+                                <td>@include('partials.badge-sisa', ['p' => $p, 'level' => $level])</td>
+                            @endunless
                             <td>{{ rtrim(rtrim($p->total_kilo, '0'), '.') }} kg</td>
                             <td>Rp {{ number_format($p->total_harga, 0, ',', '.') }}</td>
                             <td class="text-wrap" style="min-width:190px">
                                 @include('partials.badge-bayar', ['status' => $p->status_bayar])
+                                @if ($semua)
                                 @if ($p->metode_bayar)
                                     <div class="small text-muted mt-1">{{ $p->metode_bayar }}@if ($p->dibayar_at) &middot; {{ $p->dibayar_at->format('d/m/Y H:i') }}@endif</div>
                                 @endif
@@ -126,6 +180,7 @@
                                         <button type="submit" class="btn btn-outline-gray-600 btn-sm">Tandai Lunas</button>
                                     </form>
                                 @endif
+                                @endif
                             </td>
                             <td>
                                 <form action="{{ route('pelanggan.status', $p) }}" method="POST">
@@ -150,7 +205,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center text-muted py-4">Tidak ada data.</td></tr>
+                        <tr><td colspan="{{ $semua ? 9 : 10 }}" class="text-center text-muted py-4">{{ $semua ? 'Tidak ada data.' : 'Tidak ada pesanan yang sedang dikerjakan.' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
