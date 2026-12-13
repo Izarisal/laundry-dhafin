@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\AkunPelangganController;
+use App\Http\Controllers\AntarJemputController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PelangganController;
@@ -10,8 +12,6 @@ use App\Http\Controllers\PertanyaanController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\UserController;
-// FITUR LOGIN GOOGLE 
-use App\Http\Controllers\GoogleAuthController;
 use Illuminate\Support\Facades\Route;
 
 // Landing page publik Dhafin Laundry (bisa diakses tamu maupun yang sudah login)
@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [PesananController::class, 'index'])->name('index');    // -> tab riwayat
             Route::get('buat', [PesananController::class, 'create'])->name('create'); // -> tab buat pesanan
             Route::post('/', [PesananController::class, 'store'])->name('store');
+            Route::post('{pelanggan}/bayar', [PesananController::class, 'bayar'])->whereNumber('pelanggan')->name('bayar');
         });
     });
 
@@ -70,6 +71,12 @@ Route::middleware('auth')->group(function () {
         Route::resource('pelanggan', PelangganController::class)->except('show');
         Route::patch('pelanggan/{pelanggan}/status', [PelangganController::class, 'updateStatus'])
             ->name('pelanggan.status');
+        Route::patch('pelanggan/{pelanggan}/bayar', [PelangganController::class, 'bayar'])
+            ->whereNumber('pelanggan')->name('pelanggan.bayar');
+
+        // Antar/Jemput: pesanan siap yang diantar kurir (bukan pelanggan.* agar menu "Data Pesanan" tidak ikut aktif)
+        Route::get('antar-jemput', [AntarJemputController::class, 'index'])->name('antar-jemput.index');
+        Route::patch('antar-jemput/{pelanggan}/selesai', [AntarJemputController::class, 'selesai'])->name('antar-jemput.selesai');
 
         Route::resource('user', UserController::class)->except('show');
 
@@ -78,11 +85,13 @@ Route::middleware('auth')->group(function () {
 
         // Kotak masuk pertanyaan dari landing page
         Route::get('pertanyaan', [PertanyaanController::class, 'index'])->name('pertanyaan.index');
+        Route::get('pertanyaan/{pertanyaan}', [PertanyaanController::class, 'show'])->whereNumber('pertanyaan')->name('pertanyaan.show');
+        Route::post('pertanyaan/{pertanyaan}/balas', [PertanyaanController::class, 'balas'])->whereNumber('pertanyaan')->name('pertanyaan.balas');
         Route::patch('pertanyaan/{pertanyaan}/status', [PertanyaanController::class, 'updateStatus'])->name('pertanyaan.status');
         Route::delete('pertanyaan/{pertanyaan}', [PertanyaanController::class, 'destroy'])->name('pertanyaan.destroy');
     });
 });
 
-
+// Login dengan Google (Socialite)
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.login');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);

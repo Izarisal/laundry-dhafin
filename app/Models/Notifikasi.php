@@ -60,4 +60,34 @@ class Notifikasi extends Model
             'pesan'        => $pesanBody,
         ]);
     }
+
+    /**
+     * Notifikasi perubahan status pembayaran: hanya saat menjadi Lunas atau pengajuan ditolak.
+     * Walk-in (tanpa akun) tidak dinotifikasi.
+     */
+    public static function dariStatusBayar(Pelanggan $pesanan, ?string $sebelumnya = null): ?self
+    {
+        if (! $pesanan->user_id) {
+            return null;
+        }
+
+        if ($pesanan->status_bayar === Pelanggan::BAYAR_LUNAS) {
+            $judul = 'Pembayaran dikonfirmasi';
+            $pesan = 'Pembayaran pesanan ' . $pesanan->kode() . ' sudah kami terima. Terima kasih!';
+        } elseif ($pesanan->status_bayar === Pelanggan::BAYAR_BELUM && $sebelumnya === Pelanggan::BAYAR_MENUNGGU) {
+            $judul = 'Pembayaran ditolak';
+            $pesan = 'Pembayaran pesanan ' . $pesanan->kode() . ' belum bisa kami konfirmasi.'
+                . ($pesanan->catatan_bayar ? ' Alasan: ' . $pesanan->catatan_bayar . '.' : '')
+                . ' Silakan ajukan pembayaran lagi.';
+        } else {
+            return null;
+        }
+
+        return self::create([
+            'user_id'      => $pesanan->user_id,
+            'pelanggan_id' => $pesanan->pelanggan_id,
+            'judul'        => $judul,
+            'pesan'        => $pesan,
+        ]);
+    }
 }

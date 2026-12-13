@@ -38,6 +38,15 @@
             </select>
             @error('status_bayar')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
+        @php $valAntar = (string) (int) $val('antar_jemput', false); @endphp
+        <div class="col-md-6 mb-3">
+            <label for="antar_jemput" class="form-label">Pengambilan</label>
+            <select id="antar_jemput" name="antar_jemput" class="form-select @error('antar_jemput') is-invalid @enderror" required>
+                <option value="1" @selected($valAntar === '1')>Antar-jemput (kurir)</option>
+                <option value="0" @selected($valAntar === '0')>Antar &amp; ambil sendiri di outlet</option>
+            </select>
+            @error('antar_jemput')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
     @endif
 
     <div class="col-md-6 mb-3">
@@ -55,9 +64,9 @@
         @error('nomor_hp')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
-    <div class="col-12 mb-3">
+    <div class="col-12 mb-3" id="wrap-alamat">
         <label for="alamat" class="form-label">Alamat</label>
-        <textarea id="alamat" name="alamat" rows="2" maxlength="500" required
+        <textarea id="alamat" name="alamat" rows="2" maxlength="500" {{ $admin && $valAntar === '0' ? '' : 'required' }}
             class="form-control @error('alamat') is-invalid @enderror">{{ $val('alamat') }}</textarea>
         @error('alamat')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
@@ -109,6 +118,27 @@
         </div>
     </div>
 </div>
+
+@if ($admin)
+@push('scripts')
+<script>
+    // Antar & ambil sendiri: alamat disembunyikan (server mengisi alamat outlet otomatis).
+    (function () {
+        const pilih = document.getElementById('antar_jemput');
+        const wrap  = document.getElementById('wrap-alamat');
+        const area  = document.getElementById('alamat');
+        if (!pilih || !wrap || !area) return;
+        function atur() {
+            const sendiri = pilih.value === '0';
+            wrap.hidden = sendiri;
+            area.required = !sendiri;
+        }
+        pilih.addEventListener('change', atur);
+        atur();
+    })();
+</script>
+@endpush
+@endif
 
 @push('scripts')
 <script>

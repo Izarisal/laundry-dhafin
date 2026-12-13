@@ -58,3 +58,14 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
 ## Project
+
+### Pembayaran manual & bukti bayar
+
+Bukti pembayaran disimpan di disk `public` (folder `bukti-bayar`). Jalankan sekali di server:
+
+```bash
+php artisan storage:link
+php artisan migrate
+```
+
+Isi data rekening di `.env` (`LAUNDRY_BANK_NAMA`, `LAUNDRY_BANK_NOREK`, `LAUNDRY_BANK_ATAS_NAMA`, `LAUNDRY_QRIS_URL`, `LAUNDRY_EWALLET`); lihat `config/laundry.php`.

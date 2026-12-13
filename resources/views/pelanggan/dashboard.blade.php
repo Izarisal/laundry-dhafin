@@ -27,7 +27,12 @@
         'Selesai'              => 'bg-navy text-white',
         default                => 'bg-mist text-royal',
     };
-    $badgeBayar = fn ($s) => $s === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-sun-soft text-amber-800';
+    $badgeBayar = fn ($s) => match ($s) {
+        'Lunas'               => 'bg-emerald-50 text-emerald-700',
+        'Menunggu Konfirmasi' => 'bg-mist text-royal',
+        default               => 'bg-sun-soft text-amber-800',
+    };
+    $idBayarLama = old('_bayar_id');
     $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
 @endphp
 <!DOCTYPE html>
@@ -88,11 +93,12 @@
 
         {{-- ================= TAB ================= --}}
         <div class="mt-6 flex gap-1 overflow-x-auto rounded-full bg-white p-1.5 shadow-soft" role="tablist" aria-label="Menu portal pelanggan">
-            @foreach ([['baru', 'Buat Pesanan'], ['status', 'Status Cucian'], ['riwayat', 'Riwayat']] as [$key, $label])
+            @foreach ([['baru', 'Buat Pesanan'], ['status', 'Status Cucian'], ['riwayat', 'Riwayat'], ['bayar', 'Pembayaran']] as [$key, $label])
                 <button type="button" role="tab" id="tab-{{ $key }}" data-tab="{{ $key }}" aria-controls="panel-{{ $key }}"
                     class="portal-tab flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition">
                     {{ $label }}
                     @if ($key === 'status')<span id="cntAktif" class="ml-1.5 rounded-full bg-sun px-2 py-0.5 text-xs text-ink">{{ $aktif->count() }}</span>@endif
+                    @if ($key === 'bayar' && $jumlahTagihan > 0)<span id="cntTagihan" class="ml-1.5 rounded-full bg-sun px-2 py-0.5 text-xs text-ink">{{ $jumlahTagihan }}</span>@endif
                 </button>
             @endforeach
         </div>
@@ -222,12 +228,12 @@
 
                 @if ($riwayat->count())
                     <div class="mt-4 overflow-x-auto">
-                        <table class="w-full min-w-[640px] text-left text-sm">
+                        <table class="w-full min-w-[760px] text-left text-sm">
                             <thead>
                                 <tr class="border-b border-navy/10 text-xs font-semibold text-ink/55">
                                     <th class="py-2 pr-3">Kode</th><th class="py-2 pr-3">Tanggal</th><th class="py-2 pr-3">Layanan</th>
                                     <th class="py-2 pr-3 text-right">Berat</th><th class="py-2 pr-3 text-right">Total</th>
-                                    <th class="py-2 pr-3">Status</th><th class="py-2">Pembayaran</th>
+                                    <th class="py-2 pr-3">Status</th><th class="py-2 pr-3">Pembayaran</th><th class="py-2">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-navy/5">
@@ -239,7 +245,8 @@
                                         <td class="py-3 pr-3 text-right whitespace-nowrap">{{ rtrim(rtrim(number_format((float) $r->total_kilo, 2, ',', '.'), '0'), ',') }} kg</td>
                                         <td class="py-3 pr-3 text-right font-semibold whitespace-nowrap">{{ $rp($r->total_harga) }}</td>
                                         <td class="py-3 pr-3"><span class="inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold {{ $badgeCuci($r->status_cucian) }}">{{ $r->status_cucian }}</span></td>
-                                        <td class="py-3"><span class="inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold {{ $badgeBayar($r->status_bayar) }}">{{ $r->status_bayar }}</span></td>
+                                        <td class="py-3 pr-3"><span class="inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold {{ $badgeBayar($r->status_bayar) }}">{{ $r->status_bayar }}</span></td>
+                                        <td class="py-3 min-w-[150px]">@include('pelanggan._bayar-aksi', ['p' => $r, 'gaya' => 'padding:.45rem 1rem;font-size:.75rem'])</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -255,7 +262,118 @@
                 @endif
             </div>
         </section>
+
+        {{-- ================= TAB 4: PEMBAYARAN ================= --}}
+        <section id="panel-bayar" role="tabpanel" aria-labelledby="tab-bayar" class="mt-6" @if ($tab !== 'bayar') hidden @endif>
+            <div class="rounded-3xl bg-white p-5 shadow-soft md:p-7">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <h2 class="font-display text-lg font-bold text-navy">Tagihan</h2>
+                    <p class="text-sm text-ink/70">
+                        @if ($jumlahTagihan > 0)
+                            {{ $jumlahTagihan }} pesanan belum lunas &middot; total {{ $rp($tagihan->sum('total_harga')) }}
+                        @else
+                            Tidak ada tagihan.
+                        @endif
+                    </p>
+                </div>
+                <p class="mt-1 text-xs text-ink/60">Pembayaran dikonfirmasi oleh admin. Setelah kamu mengajukan, statusnya menjadi "Menunggu Konfirmasi" sampai admin memeriksanya.</p>
+
+                @forelse ($tagihan as $t)
+                    <article data-tagihan class="mt-4 rounded-2xl bg-ice p-4 ring-1 ring-navy/10 md:p-5">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-ink/55">{{ $t->kode() }} &middot; {{ $t->created_at->format('d/m/Y H:i') }}</p>
+                                <h3 class="mt-1 font-display text-base font-bold text-navy">{{ ucwords($t->jenis_laundry) }} &middot; {{ ucfirst($t->jenis_pengerjaan) }}</h3>
+                                <p class="mt-1 text-xs text-ink/70">{{ rtrim(rtrim(number_format((float) $t->total_kilo, 2, ',', '.'), '0'), ',') }} kg &middot;
+                                    <span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 font-bold {{ $badgeCuci($t->status_cucian) }}">{{ $t->status_cucian }}</span></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-display text-xl font-bold text-navy">{{ $rp($t->total_harga) }}</p>
+                                <span class="mt-1 inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold {{ $badgeBayar($t->status_bayar) }}">{{ $t->status_bayar }}</span>
+                            </div>
+                        </div>
+                        <div class="mt-3">@include('pelanggan._bayar-aksi', ['p' => $t])</div>
+                    </article>
+                @empty
+                    <div class="py-10 text-center">
+                        <p class="font-display text-lg font-bold text-navy">Semua pesananmu sudah lunas</p>
+                        <p class="mt-1 text-sm text-ink/70">Tagihan baru akan muncul di sini.</p>
+                    </div>
+                @endforelse
+            </div>
+        </section>
     </main>
+
+    {{-- ================= MODAL PEMBAYARAN (satu modal untuk semua tombol Bayar) ================= --}}
+    <div id="bayarModal" class="fixed inset-0 z-[60] flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="bayarJudul" hidden>
+        <div data-bayar-tutup class="absolute inset-0 bg-ink/50 backdrop-blur-sm"></div>
+        <form id="bayarForm" method="POST" action="" enctype="multipart/form-data"
+            class="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-lift md:p-6">
+            @csrf
+            <input type="hidden" name="_bayar_id" id="bayarId" value="{{ $idBayarLama }}">
+
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 id="bayarJudul" class="font-display text-lg font-bold text-navy">Bayar pesanan <span id="bayarKode"></span></h2>
+                    <p class="mt-1 text-sm text-ink/70">Total tagihan <strong id="bayarTotal" class="text-navy"></strong></p>
+                </div>
+                <button type="button" data-bayar-tutup class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-ice" aria-label="Tutup">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+
+            @if ($errors->has('metode_bayar') || $errors->has('bukti_bayar'))
+                <div class="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-800" role="alert">
+                    <ul class="list-disc pl-5">
+                        @foreach (['metode_bayar', 'bukti_bayar'] as $f)@foreach ($errors->get($f) as $m)<li>{{ $m }}</li>@endforeach @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <fieldset class="mt-4">
+                <legend class="text-sm font-bold text-navy">Metode pembayaran</legend>
+                <div class="mt-2 grid grid-cols-2 gap-2">
+                    @foreach (Pelanggan::METODE_BAYAR as $m)
+                        <label class="cursor-pointer">
+                            <input type="radio" name="metode_bayar" value="{{ $m }}" class="peer sr-only" required @checked(old('metode_bayar') === $m)>
+                            <span class="flex min-h-[44px] items-center justify-center rounded-2xl bg-ice px-3 py-2 text-center text-sm font-bold text-navy ring-1 ring-navy/10 transition peer-checked:bg-navy peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-royal/40">{{ $m }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+
+            {{-- Instruksi per metode (hanya data yang terisi di config/laundry.php) --}}
+            <div class="mt-4 rounded-2xl bg-ice p-4 text-sm" aria-live="polite">
+                <p id="bayarPilih" class="text-ink/70">Pilih metode pembayaran untuk melihat instruksinya.</p>
+                @foreach ($instruksiBayar as $nama => $ins)
+                    <div data-instruksi="{{ $nama }}" hidden>
+                        @foreach ($ins['baris'] as $label => $nilai)
+                            <div class="flex justify-between gap-3 py-0.5"><span class="text-ink/60">{{ $label }}</span><strong class="text-right text-navy">{{ $nilai }}</strong></div>
+                        @endforeach
+                        @if ($ins['gambar'])
+                            <a href="{{ $ins['gambar'] }}" target="_blank" rel="noopener"><img src="{{ $ins['gambar'] }}" alt="Kode QRIS pembayaran" class="mx-auto mt-1 max-h-56 rounded-xl bg-white p-2"></a>
+                        @endif
+                        @if ($ins['catatan'])
+                            <p class="text-ink/80">{{ $ins['catatan'] }}</p>
+                        @endif
+                        @if (! $ins['baris'] && ! $ins['gambar'] && ! $ins['catatan'])
+                            <p class="text-ink/80">Hubungi admin untuk instruksi pembayaran.</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+
+            <div id="bayarBukti" class="mt-4">
+                <label for="bukti_bayar" class="text-sm font-bold text-navy">Bukti pembayaran <span class="font-normal text-ink/60">(opsional)</span></label>
+                <input type="file" id="bukti_bayar" name="bukti_bayar" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                    class="field mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-mist file:px-4 file:py-2 file:text-sm file:font-bold file:text-navy">
+                <p class="mt-1 text-xs text-ink/60">JPG, PNG, atau PDF, maksimal 2 MB.</p>
+            </div>
+
+            <p class="mt-4 text-xs text-ink/60">Pembayaran dikonfirmasi oleh admin setelah kamu mengajukannya.</p>
+            <button type="submit" id="bayarKirim" class="btn btn-sun mt-4 w-full disabled:opacity-60">Kirim pembayaran</button>
+        </form>
+    </div>
 
     <script>
     (function () {
@@ -263,6 +381,7 @@
         const INITIAL_TAB = @json($tab);
         const HAS_SERVER_OLD = {{ old('jenis_laundry') ? 'true' : 'false' }};
         const STATUS_URL = @json(route('portal.status'));
+        const BAYAR_LAMA = @json($errors->has('metode_bayar') || $errors->has('bukti_bayar') ? $idBayarLama : null);
         const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
         const $ = (s, r = document) => r.querySelector(s);
         const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -337,6 +456,52 @@
             } catch (e) { /* jaringan putus: coba lagi pada siklus berikutnya */ }
         }
         setInterval(segarkan, 15000);
+
+        /* ---- Modal pembayaran: event delegation (tombol di #aktif diganti ulang oleh polling) ---- */
+        const modal = $('#bayarModal'), bForm = $('#bayarForm'), bKirim = $('#bayarKirim');
+        const bBukti = $('#bayarBukti'), bFile = $('#bukti_bayar');
+        let pemicu = null;
+
+        function tampilInstruksi() {
+            const m = (bForm.querySelector('input[name="metode_bayar"]:checked') || {}).value || '';
+            $$('[data-instruksi]', modal).forEach(el => { el.hidden = el.dataset.instruksi !== m; });
+            $('#bayarPilih').hidden = m !== '';
+            const tunai = m === 'Tunai di Outlet';
+            bBukti.hidden = tunai; bFile.disabled = tunai;
+        }
+        function bukaBayar(d, pemicuEl) {
+            pemicu = pemicuEl || null;
+            bForm.action = d.url;
+            $('#bayarId').value = d.id;
+            $('#bayarKode').textContent = d.kode;
+            $('#bayarTotal').textContent = rupiah(Number(d.total));
+            bKirim.disabled = false; bKirim.textContent = 'Kirim pembayaran';
+            tampilInstruksi();
+            modal.hidden = false;
+            document.body.classList.add('overflow-hidden');
+            const f = bForm.querySelector('input[name="metode_bayar"]:checked') || bForm.querySelector('input[name="metode_bayar"]');
+            if (f) f.focus();
+        }
+        function tutupBayar() {
+            modal.hidden = true;
+            document.body.classList.remove('overflow-hidden');
+            if (pemicu && document.contains(pemicu)) pemicu.focus();
+        }
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-bayar]');
+            if (b) { bForm.reset(); bukaBayar(b.dataset, b); return; }
+            if (e.target.closest('[data-bayar-tutup]')) tutupBayar();
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) tutupBayar(); });
+        bForm.addEventListener('change', tampilInstruksi);
+        bForm.addEventListener('submit', () => { bKirim.disabled = true; bKirim.textContent = 'Mengirim...'; });
+        window.addEventListener('pageshow', () => { bKirim.disabled = false; bKirim.textContent = 'Kirim pembayaran'; });
+
+        // Validasi gagal: buka lagi modal pesanan yang sama dengan pilihan metode sebelumnya
+        if (BAYAR_LAMA) {
+            const b = document.querySelector('[data-bayar][data-id="' + BAYAR_LAMA + '"]');
+            if (b) bukaBayar(b.dataset, b);
+        }
         document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkan(); });
     })();
     </script>
