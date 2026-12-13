@@ -114,6 +114,8 @@
     <div class="col-12 mb-4">
         <div class="alert alert-info mb-0">
             Estimasi total harga: <strong id="estimasi-harga">Rp 0</strong>
+            <div class="small" id="estimasi-rincian"></div>
+            <div class="small">Estimasi selesai: <strong id="estimasi-selesai">-</strong> sejak pesanan masuk.</div>
             <div class="small">Harga final dihitung otomatis oleh sistem berdasarkan tarif standar.</div>
         </div>
     </div>
@@ -149,14 +151,30 @@
             laundry: document.getElementById('jenis_laundry'),
             kerja: document.getElementById('jenis_pengerjaan'),
             kilo: document.getElementById('total_kilo'),
+            antar: document.getElementById('antar_jemput'),   // hanya ada di form admin; form lain = antar-jemput
             out: document.getElementById('estimasi-harga'),
+            rinci: document.getElementById('estimasi-rincian'),
+            est: document.getElementById('estimasi-selesai'),
         };
+        const BIAYA_ANTAR = @json(\App\Models\Pelanggan::BIAYA_ANTAR_JEMPUT);
+        const DURASI = @json(\App\Models\Pelanggan::DURASI_JAM);
+        const DURASI_EXPRESS = @json(\App\Models\Pelanggan::DURASI_EXPRESS);
+        const jamLabel = j => (j >= 24 && j % 24 === 0) ? j + ' jam (' + (j / 24) + ' hari)' : j + ' jam';
         function hitung() {
             const t = (tarif[el.laundry.value] || {})[el.kerja.value] || 0;
-            const total = Math.round(t * (parseFloat(el.kilo.value) || 0));
-            el.out.textContent = 'Rp ' + total.toLocaleString('id-ID');
+            const cucian = Math.round(t * (parseFloat(el.kilo.value) || 0));
+            const antar = el.antar ? el.antar.value === '1' : true;
+            const biaya = antar ? BIAYA_ANTAR : 0;
+            el.out.textContent = 'Rp ' + (cucian + biaya).toLocaleString('id-ID');
+            if (el.rinci) el.rinci.textContent = 'Cucian Rp ' + cucian.toLocaleString('id-ID') + ' + antar-jemput Rp ' + biaya.toLocaleString('id-ID');
+            if (el.est) {
+                const j = el.laundry.value === 'laundry express'
+                    ? (DURASI_EXPRESS[el.kerja.value] || DURASI['laundry express'])
+                    : (DURASI[el.laundry.value] || null);
+                el.est.textContent = j ? jamLabel(j) : '-';
+            }
         }
-        ['change', 'input'].forEach(e => [el.laundry, el.kerja, el.kilo].forEach(x => x.addEventListener(e, hitung)));
+        ['change', 'input'].forEach(e => [el.laundry, el.kerja, el.kilo, el.antar].forEach(x => x && x.addEventListener(e, hitung)));
         hitung();
     })();
 </script>

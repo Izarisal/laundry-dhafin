@@ -46,7 +46,7 @@ class LaundryTest extends TestCase
 
     public function test_harga_dihitung_dari_tarif_dan_kilo(): void
     {
-        $this->assertSame(31500, Pelanggan::hitungTotalHarga('laundry kiloan', 'cuci gosok', 3.5));
+        $this->assertSame(17500, Pelanggan::hitungTotalHarga('laundry kiloan', 'cuci gosok', 3.5));
         $this->assertSame(24000, Pelanggan::hitungTotalHarga('laundry express', 'cuci aja', 2));
         $this->assertSame(16800, Pelanggan::hitungTotalHarga('laundry satuan', 'cuci gosok', 1.2));
     }
@@ -94,7 +94,8 @@ class LaundryTest extends TestCase
         ]))->assertRedirect(route('portal.dashboard', ['tab' => 'status']));
 
         $p = Pelanggan::first();
-        $this->assertSame(31500, $p->total_harga);
+        // 3,5 kg x Rp5.000 (kiloan cuci gosok) + Rp1.000 antar-jemput (form tanpa field antar_jemput dianggap antar-jemput)
+        $this->assertSame(18500, $p->total_harga);
         $this->assertSame(Pelanggan::STATUS_DITERIMA, $p->status_cucian);
         $this->assertSame(Pelanggan::BAYAR_BELUM, $p->status_bayar);
         $this->assertSame($u->id, $p->user_id);
@@ -194,10 +195,10 @@ class LaundryTest extends TestCase
     {
         Carbon::setTestNow(Carbon::create(2026, 12, 15, 10, 0, 0));
 
-        // November 2026: 31.500 (lunas, selesai) + 12.000  => omzet 43.500, 2 transaksi, 4,5 kg
+        // November 2026: 17.500 (lunas, selesai) + 12.000  => omzet 29.500, 2 transaksi, 4,5 kg
         $this->pesanan('2026-11-05 09:00:00', ['status_cucian' => 'Selesai', 'status_bayar' => 'Lunas']);
         $this->pesanan('2026-11-20 14:00:00', ['jenis_laundry' => 'laundry express', 'jenis_pengerjaan' => 'cuci aja', 'total_kilo' => 1]);
-        // Desember 2026 (bulan berjalan): kiloan cuci aja 5 kg = 30.000, sedang dicuci
+        // Desember 2026 (bulan berjalan): kiloan cuci aja 5 kg = 20.000, sedang dicuci
         $this->pesanan('2026-12-02 08:00:00', ['jenis_pengerjaan' => 'cuci aja', 'total_kilo' => 5, 'status_cucian' => 'Dicuci']);
         // Januari 2025
         $this->pesanan('2025-01-10 08:00:00', ['status_cucian' => 'Selesai']);
@@ -209,21 +210,21 @@ class LaundryTest extends TestCase
         $this->assertSame(2026, $res->viewData('tahun'));
         $rekap = $res->viewData('rekap');
         $this->assertCount(12, $rekap);
-        $this->assertSame(43500, $rekap[11]['omzet']);
-        $this->assertSame(31500, $rekap[11]['lunas']);
+        $this->assertSame(29500, $rekap[11]['omzet']);
+        $this->assertSame(17500, $rekap[11]['lunas']);
         $this->assertSame(2, $rekap[11]['transaksi']);
         $this->assertEquals(4.5, $rekap[11]['kilo']);
-        $this->assertSame(30000, $rekap[12]['omzet']);
+        $this->assertSame(20000, $rekap[12]['omzet']);
         $this->assertSame(0, $rekap[1]['omzet']); // Januari 2026 kosong, bukan Januari 2025
-        $this->assertSame(73500, $res->viewData('totalTahun')['omzet']);
+        $this->assertSame(49500, $res->viewData('totalTahun')['omzet']);
 
         // KPI bulan berjalan vs bulan lalu
-        $this->assertSame(30000, $res->viewData('bulanIni')['omzet']);
-        $this->assertSame(43500, $res->viewData('bulanLalu')['omzet']);
-        $this->assertEquals(-31.0, $res->viewData('perubahan'));
+        $this->assertSame(20000, $res->viewData('bulanIni')['omzet']);
+        $this->assertSame(29500, $res->viewData('bulanLalu')['omzet']);
+        $this->assertEquals(-32.2, $res->viewData('perubahan'));
         $this->assertSame(2, $res->viewData('diproses')); // Diterima (20 Nov) + Dicuci (Des)
 
-        $res->assertSee('Pendapatan Bulan Ini')->assertSee('Rp 30.000');
+        $res->assertSee('Pendapatan Bulan Ini')->assertSee('Rp 20.000');
     }
 
     public function test_dashboard_filter_tahun_dan_tahun_tidak_valid(): void
@@ -234,7 +235,7 @@ class LaundryTest extends TestCase
 
         $res = $this->get(route('admin.dashboard', ['tahun' => 2025]))->assertOk();
         $this->assertSame(2025, $res->viewData('tahun'));
-        $this->assertSame(31500, $res->viewData('rekap')[1]['omzet']);
+        $this->assertSame(17500, $res->viewData('rekap')[1]['omzet']);
 
         // tahun di luar daftar -> kembali ke tahun berjalan; tanpa data bulan lalu -> perubahan null
         $res = $this->get(route('admin.dashboard', ['tahun' => 1999]))->assertOk();
@@ -669,7 +670,7 @@ class LaundryTest extends TestCase
 
         $setia = $res->viewData('dataPelanggan')->firstWhere('id', $a->id);
         $this->assertSame(2, $setia->pesanan_count);
-        $this->assertSame(63000, (int) $setia->total_belanja);
+        $this->assertSame(35000, (int) $setia->total_belanja);
 
         $this->get(route('akun-pelanggan.index', ['q' => 'Baru']))->assertOk()->assertDontSee('Pelanggan Setia');
     }

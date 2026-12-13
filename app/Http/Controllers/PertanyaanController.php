@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\BalasanPertanyaan;
 use App\Models\Pertanyaan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
@@ -55,12 +56,24 @@ class PertanyaanController extends Controller
             'balasan.max'      => 'Balasan maksimal 2000 karakter.',
         ]);
 
+        // Tujuan selalu alamat email pengirim yang tersimpan di database (bukan alamat admin/statis).
+        if (! filter_var($pertanyaan->email, FILTER_VALIDATE_EMAIL)) {
+            return back()->withInput()->with('error', 'Alamat email pengirim tidak valid (' . $pertanyaan->email . '), balasan belum dikirim.');
+        }
+
+        // Mailer "log" hanya menulis email ke storage/logs dan TIDAK mengirim apa pun. Jangan klaim terkirim.
+        if (config('mail.default') === 'log') {
+            Log::warning('Balasan pertanyaan #' . $pertanyaan->id . ' tidak dikirim: MAIL_MAILER masih "log".');
+
+            return back()->withInput()->with('error', 'Email belum dikirim: pengiriman email di server ini masih berstatus "log" (email hanya ditulis ke storage/logs, tidak benar-benar terkirim). Atur MAIL_MAILER=smtp dan data SMTP di file .env, lalu jalankan php artisan config:clear. Balasan belum disimpan.');
+        }
+
         try {
             Mail::to($pertanyaan->email)->send(new BalasanPertanyaan($pertanyaan, $data['balasan']));
         } catch (\Throwable $e) {
-            report($e);
+            report($e); // detail lengkap masuk storage/logs/laravel.log (tanpa kredensial)
 
-            return back()->withInput()->with('error', 'Email gagal terkirim, balasan belum disimpan. Periksa pengaturan email lalu coba lagi.');
+            return back()->withInput()->with('error', 'Email gagal terkirim (' . class_basename($e) . '), balasan belum disimpan. Periksa pengaturan SMTP di .env dan storage/logs/laravel.log, lalu coba lagi.');
         }
 
         $pertanyaan->update([

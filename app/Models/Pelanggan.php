@@ -31,13 +31,23 @@ class Pelanggan extends Model
 
     /**
      * Durasi pengerjaan (jam) per layanan; dasar perhitungan `estimasi_selesai` (deadline).
-     * Express 3 jam, Kiloan 2 hari (48 jam), Satuan 3 hari (72 jam).
+     * Kiloan 2 hari (48 jam), Satuan 3 hari (72 jam). Durasi Express bergantung pada jenis pengerjaan
+     * (lihat DURASI_EXPRESS); angka 6 jam di sini hanya cadangan bila jenis pengerjaan tidak dikenal.
      */
     public const DURASI_JAM = [
-        'laundry express' => 3,
+        'laundry express' => 6,
         'laundry kiloan'  => 48,
         'laundry satuan'  => 72,
     ];
+
+    // Estimasi Express per jenis pengerjaan (jam): Cuci Aja 6 jam, Cuci Gosok 24 jam (1 hari)
+    public const DURASI_EXPRESS = [
+        'cuci aja'   => 6,
+        'cuci gosok' => 24,
+    ];
+
+    // Biaya tambahan sekali per pesanan bila pelanggan memilih antar-jemput (Rupiah)
+    public const BIAYA_ANTAR_JEMPUT = 1000;
 
     // Urutan prioritas layanan saat deadline sama (kecil = didahulukan)
     public const PRIORITAS_LAYANAN = [
@@ -73,7 +83,7 @@ class Pelanggan extends Model
      * jenis_laundry x jenis_pengerjaan. Ubah angka di sini untuk mengganti tarif.
      */
     public const TARIF = [
-        'laundry kiloan'  => ['cuci aja' => 6000,  'cuci gosok' => 9000],
+        'laundry kiloan'  => ['cuci aja' => 4000,  'cuci gosok' => 5000],
         'laundry satuan'  => ['cuci aja' => 10000, 'cuci gosok' => 14000],
         'laundry express' => ['cuci aja' => 12000, 'cuci gosok' => 17000],
     ];
@@ -105,6 +115,7 @@ class Pelanggan extends Model
             'antar_jemput' => 'boolean',
             'dibayar_at'   => 'datetime',
             'estimasi_selesai' => 'datetime',
+            'bukti_antar_at'   => 'datetime',
         ];
     }
 
@@ -120,9 +131,18 @@ class Pelanggan extends Model
      */
     public static function ekspresiDeadline(): string
     {
+        // Durasi Express bergantung pada jenis pengerjaan (Cuci Aja 6 jam, Cuci Gosok 24 jam)
+        $express = 'CASE jenis_pengerjaan';
+        foreach (self::DURASI_EXPRESS as $pengerjaan => $jam) {
+            $express .= " WHEN '{$pengerjaan}' THEN {$jam}";
+        }
+        $express .= ' ELSE ' . self::DURASI_JAM['laundry express'] . ' END';
+
         $kasus = 'CASE jenis_laundry';
         foreach (self::DURASI_JAM as $jenis => $jam) {
-            $kasus .= " WHEN '{$jenis}' THEN {$jam}";
+            $kasus .= $jenis === 'laundry express'
+                ? " WHEN '{$jenis}' THEN ({$express})"
+                : " WHEN '{$jenis}' THEN {$jam}";
         }
         $kasus .= ' ELSE ' . self::DURASI_JAM['laundry kiloan'] . ' END';
 
@@ -222,7 +242,7 @@ class Pelanggan extends Model
     public function batasWaktu(): Carbon
     {
         return $this->estimasi_selesai
-            ?? self::hitungEstimasi((string) $this->jenis_laundry, $this->created_at ?? now());
+            ?? self::hitungEstimasi((string) $this->jenis_laundry, $this->created_at ?? now(), (string) $this->jenis_pengerjaan);
     }
 
     /** Sisa waktu dalam detik (negatif = sudah lewat deadline). */
@@ -273,12 +293,26 @@ class Pelanggan extends Model
         return ($detik <= 0 ? 'Terlambat ' : 'Sisa ') . $teks;
     }
 
-    /** Deadline = waktu masuk + durasi layanan (express 3 jam, kiloan 48 jam, satuan 72 jam). */
-    public static function hitungEstimasi(string $jenisLaundry, CarbonInterface $waktuMasuk): Carbon
+    /** Durasi pengerjaan (jam). Express mengikuti jenis pengerjaan; layanan lain tetap per jenis laundry. */
+    public static function durasiJam(string $jenisLaundry, ?string $jenisPengerjaan = null): int
     {
-        $jam = self::DURASI_JAM[$jenisLaundry] ?? self::DURASI_JAM['laundry kiloan'];
+        if ($jenisLaundry === 'laundry express') {
+            return self::DURASI_EXPRESS[$jenisPengerjaan ?? ''] ?? self::DURASI_JAM['laundry express'];
+        }
 
-        return Carbon::instance($waktuMasuk)->addHours($jam);
+        return self::DURASI_JAM[$jenisLaundry] ?? self::DURASI_JAM['laundry kiloan'];
+    }
+
+    /** Teks durasi, mis. "6 jam", "24 jam (1 hari)", "48 jam (2 hari)". */
+    public static function labelDurasi(int $jam): string
+    {
+        return $jam >= 24 && $jam % 24 === 0 ? "{$jam} jam (" . intdiv($jam, 24) . ' hari)' : "{$jam} jam";
+    }
+
+    /** Deadline = waktu masuk + durasi layanan (express: 6 jam Cuci Aja / 24 jam Cuci Gosok; kiloan 48 jam; satuan 72 jam). */
+    public static function hitungEstimasi(string $jenisLaundry, CarbonInterface $waktuMasuk, ?string $jenisPengerjaan = null): Carbon
+    {
+        return Carbon::instance($waktuMasuk)->addHours(self::durasiJam($jenisLaundry, $jenisPengerjaan));
     }
 
     public function kode(): string
@@ -286,35 +320,73 @@ class Pelanggan extends Model
         return 'DL-' . str_pad((string) $this->pelanggan_id, 5, '0', STR_PAD_LEFT);
     }
 
+    /** Biaya antar-jemput untuk pesanan ini: Rp1.000 bila antar-jemput dipilih, selain itu Rp0 (satu kali per pesanan). */
+    public static function biayaAntarJemput(bool $antarJemput): int
+    {
+        return $antarJemput ? self::BIAYA_ANTAR_JEMPUT : 0;
+    }
+
     /**
-     * Hitung total harga = tarif per kilo x total kilo (dibulatkan ke Rupiah).
+     * Hitung total harga = (tarif per kilo x total kilo, dibulatkan ke Rupiah) + biaya antar-jemput.
      */
-    public static function hitungTotalHarga(string $jenisLaundry, string $jenisPengerjaan, float|int|string $totalKilo): int
+    public static function hitungTotalHarga(string $jenisLaundry, string $jenisPengerjaan, float|int|string $totalKilo, bool $antarJemput = false): int
     {
         $tarif = self::TARIF[$jenisLaundry][$jenisPengerjaan] ?? 0;
 
-        return (int) round($tarif * (float) $totalKilo);
+        return (int) round($tarif * (float) $totalKilo) + self::biayaAntarJemput($antarJemput);
+    }
+
+    /**
+     * Rincian biaya pesanan: subtotal cucian + biaya antar-jemput = total. Mengembalikan null untuk pesanan
+     * lama yang totalnya dihitung dengan tarif sebelumnya (rincian tidak cocok dengan total tersimpan),
+     * agar tampilan tidak pernah menampilkan angka yang berbeda dari total di database.
+     *
+     * @return array{cucian:int, antar_jemput:int, total:int}|null
+     */
+    public function rincianBiaya(): ?array
+    {
+        $cucian = self::hitungTotalHarga((string) $this->jenis_laundry, (string) $this->jenis_pengerjaan, $this->total_kilo ?? 0, false);
+        $antar  = self::biayaAntarJemput((bool) $this->antar_jemput);
+
+        if ($cucian + $antar !== (int) $this->total_harga) {
+            return null;
+        }
+
+        return ['cucian' => $cucian, 'antar_jemput' => $antar, 'total' => (int) $this->total_harga];
+    }
+
+    /** Bukti pengantaran sudah diunggah? */
+    public function punyaBuktiAntar(): bool
+    {
+        return filled($this->bukti_antar);
     }
 
     protected static function booted(): void
     {
         // Setiap kali disimpan (create/update) harga dihitung ulang otomatis.
         static::saving(function (Pelanggan $pesanan) {
-            $pesanan->total_harga = self::hitungTotalHarga(
-                (string) $pesanan->jenis_laundry,
-                (string) $pesanan->jenis_pengerjaan,
-                $pesanan->total_kilo ?? 0
-            );
+            // Harga dihitung saat pesanan dibuat atau bila komponen harga berubah. Pesanan lama yang hanya
+            // berganti status/pembayaran tidak dihitung ulang, sehingga total historis tidak ikut berubah.
+            if (! $pesanan->exists || $pesanan->total_harga === null
+                || $pesanan->isDirty(['jenis_laundry', 'jenis_pengerjaan', 'total_kilo', 'antar_jemput'])) {
+                $pesanan->total_harga = self::hitungTotalHarga(
+                    (string) $pesanan->jenis_laundry,
+                    (string) $pesanan->jenis_pengerjaan,
+                    $pesanan->total_kilo ?? 0,
+                    (bool) $pesanan->antar_jemput
+                );
+            }
 
             // Waktu masuk = created_at; deadline dihitung otomatis saat dibuat, dan dihitung ulang
             // dari created_at bila jenis layanan diganti. Bukan input form (tidak fillable).
             if (! $pesanan->exists) {
                 $pesanan->created_at ??= now();
             }
-            if (! $pesanan->exists || $pesanan->estimasi_selesai === null || $pesanan->isDirty('jenis_laundry')) {
+            if (! $pesanan->exists || $pesanan->estimasi_selesai === null || $pesanan->isDirty(['jenis_laundry', 'jenis_pengerjaan'])) {
                 $pesanan->estimasi_selesai = self::hitungEstimasi(
                     (string) $pesanan->jenis_laundry,
-                    $pesanan->created_at ?? now()
+                    $pesanan->created_at ?? now(),
+                    (string) $pesanan->jenis_pengerjaan
                 );
             }
         });

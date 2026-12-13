@@ -50,6 +50,7 @@
                         <th class="border-0">Total</th>
                         <th class="border-0">Pembayaran</th>
                         <th class="border-0">{{ $riwayat ? 'Selesai' : 'Siap Sejak' }}</th>
+                        <th class="border-0">Bukti Pengantaran</th>
                         @unless ($riwayat)<th class="border-0 rounded-end">Aksi</th>@endunless
                     </tr>
                 </thead>
@@ -68,7 +69,11 @@
                             </td>
                             <td class="text-wrap" style="min-width:220px;max-width:320px">{{ $p->alamat }}</td>
                             <td>{{ ucfirst($p->jenis_laundry) }}<br><small class="text-muted">{{ $p->jenis_pengerjaan }} &middot; {{ $kg($p->total_kilo) }} kg</small></td>
-                            <td class="fw-bold">{{ $rp($p->total_harga) }}</td>
+                            <td class="fw-bold">{{ $rp($p->total_harga) }}
+                                @if (($r = $p->rincianBiaya()) && $r['antar_jemput'] > 0)
+                                    <div class="small fw-normal text-muted text-wrap">{{ $rp($r['cucian']) }} + antar-jemput {{ $rp($r['antar_jemput']) }}</div>
+                                @endif
+                            </td>
                             <td>
                                 @include('partials.badge-bayar', ['status' => $p->status_bayar])
                                 @if ($p->status_bayar === \App\Models\Pelanggan::BAYAR_BELUM && ! $riwayat)
@@ -76,6 +81,7 @@
                                 @endif
                             </td>
                             <td>{{ $p->updated_at->format('d/m/Y H:i') }}</td>
+                            <td class="text-wrap">@include('partials.bukti-antar', ['p' => $p, 'upload' => true])</td>
                             @unless ($riwayat)
                                 <td>
                                     <form action="{{ route('antar-jemput.selesai', $p) }}" method="POST"
@@ -89,7 +95,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $riwayat ? 7 : 8 }}" class="text-center text-muted py-5">
+                            <td colspan="{{ $riwayat ? 8 : 9 }}" class="text-center text-muted py-5">
                                 @if (request()->filled('q'))
                                     Tidak ada hasil untuk &ldquo;{{ request('q') }}&rdquo;.
                                 @elseif ($riwayat)

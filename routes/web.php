@@ -3,6 +3,7 @@
 use App\Http\Controllers\AkunPelangganController;
 use App\Http\Controllers\AntarJemputController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BuktiController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
@@ -77,6 +78,12 @@ Route::middleware('auth')->group(function () {
         // Antar/Jemput: pesanan siap yang diantar kurir (bukan pelanggan.* agar menu "Data Pesanan" tidak ikut aktif)
         Route::get('antar-jemput', [AntarJemputController::class, 'index'])->name('antar-jemput.index');
         Route::patch('antar-jemput/{pelanggan}/selesai', [AntarJemputController::class, 'selesai'])->name('antar-jemput.selesai');
+        Route::post('antar-jemput/{pelanggan}/bukti', [AntarJemputController::class, 'unggahBukti'])
+            ->whereNumber('pelanggan')->name('antar-jemput.bukti');
+
+        // Berkas bukti disajikan lewat route admin (tanpa symlink storage, tidak bisa dibuka tanpa login admin)
+        Route::get('bukti/bayar/{pelanggan}', [BuktiController::class, 'bayar'])->whereNumber('pelanggan')->name('bukti.bayar');
+        Route::get('bukti/antar/{pelanggan}', [BuktiController::class, 'antar'])->whereNumber('pelanggan')->name('bukti.antar');
 
         Route::resource('user', UserController::class)->except('show');
 

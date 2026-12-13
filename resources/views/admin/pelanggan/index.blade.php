@@ -134,12 +134,19 @@
                             </td>
                             <td>{{ $p->nomor_hp }}</td>
                             <td>{{ ucfirst($p->jenis_laundry) }}<br><small class="text-muted">{{ $p->jenis_pengerjaan }}</small>
-                                <div class="mt-1"><span class="badge {{ $p->antar_jemput ? 'bg-info' : 'bg-secondary' }}">{{ $p->antar_jemput ? 'Antar-jemput' : 'Antar sendiri' }}</span></div></td>
+                                <div class="mt-1"><span class="badge {{ $p->antar_jemput ? 'bg-info' : 'bg-secondary' }}">{{ $p->antar_jemput ? 'Antar-jemput' : 'Antar sendiri' }}</span></div>
+                                @if ($semua && $p->antar_jemput)
+                                    <div class="small mt-2 text-wrap" style="min-width:150px"><span class="fw-bold text-muted">Bukti antar:</span><br>@include('partials.bukti-antar', ['p' => $p])</div>
+                                @endif</td>
                             @unless ($semua)
                                 <td>@include('partials.badge-sisa', ['p' => $p, 'level' => $level])</td>
                             @endunless
                             <td>{{ rtrim(rtrim($p->total_kilo, '0'), '.') }} kg</td>
-                            <td>Rp {{ number_format($p->total_harga, 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format($p->total_harga, 0, ',', '.') }}
+                                @if (($r = $p->rincianBiaya()) && $r['antar_jemput'] > 0)
+                                    <div class="small text-muted">Rp {{ number_format($r['cucian'], 0, ',', '.') }} + antar-jemput Rp {{ number_format($r['antar_jemput'], 0, ',', '.') }}</div>
+                                @endif
+                            </td>
                             <td class="text-wrap" style="min-width:190px">
                                 @include('partials.badge-bayar', ['status' => $p->status_bayar])
                                 @if ($semua)
@@ -147,7 +154,17 @@
                                     <div class="small text-muted mt-1">{{ $p->metode_bayar }}@if ($p->dibayar_at) &middot; {{ $p->dibayar_at->format('d/m/Y H:i') }}@endif</div>
                                 @endif
                                 @if ($p->bukti_bayar)
-                                    <div class="small"><a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($p->bukti_bayar) }}" target="_blank" rel="noopener">Lihat bukti</a></div>
+                                    @php $gambarBayar = in_array(strtolower(pathinfo($p->bukti_bayar, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true); @endphp
+                                    <div class="small mt-1">
+                                        @if ($gambarBayar)
+                                            <a href="{{ route('bukti.bayar', $p) }}" target="_blank" rel="noopener" title="Buka ukuran penuh">
+                                                <img src="{{ route('bukti.bayar', $p) }}" alt="Bukti pembayaran {{ $p->kode() }}" loading="lazy"
+                                                    class="img-thumbnail" style="max-height:70px;max-width:110px;object-fit:cover"
+                                                    onerror="this.replaceWith(document.createTextNode('Gambar tidak dapat dimuat'))">
+                                            </a><br>
+                                        @endif
+                                        <a href="{{ route('bukti.bayar', $p) }}" target="_blank" rel="noopener">Lihat bukti{{ $gambarBayar ? ' (ukuran penuh)' : ' (PDF)' }}</a>
+                                    </div>
                                 @endif
                                 @if ($p->status_bayar === \App\Models\Pelanggan::BAYAR_BELUM && $p->catatan_bayar)
                                     <div class="small text-danger">Ditolak: {{ $p->catatan_bayar }}</div>

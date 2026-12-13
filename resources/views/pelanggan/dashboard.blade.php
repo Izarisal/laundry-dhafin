@@ -14,8 +14,8 @@
 
     $jenis = [
         'laundry kiloan'  => ['Kiloan', 'shirt', 'Pakaian harian, 2 hari'],
-        'laundry satuan'  => ['Satuan', 'tag', 'Sepatu, tas, karpet, 3 hari'],
-        'laundry express' => ['Express', 'zap', 'Prioritas, hari yang sama'],
+        'laundry satuan'  => ['Satuan', 'tag', 'Bed cover, gorden, 3 hari'],
+        'laundry express' => ['Express', 'zap', 'Prioritas, 6 jam / 24 jam'],
     ];
 
     // Isi form: old() bila gagal validasi; selain itu data pesanan terakhir agar tidak mengetik ulang.
@@ -169,7 +169,7 @@
                     <div id="boxAlamat">
                         <label for="alamat" class="text-sm font-bold">Alamat penjemputan & pengantaran</label>
                         <textarea id="alamat" name="alamat" rows="2" maxlength="500" placeholder="Jalan, nomor rumah, patokan" class="field">{{ old('alamat', $alamatTerakhir) }}</textarea>
-                        <p class="mt-1 text-xs text-ink/60">Area antar-jemput radius 3 km dari Jl. Perkasa, Bambu Kuning, Tenayan Raya.</p>
+                        <p class="mt-1 text-xs text-ink/60">Area antar-jemput radius 1,5 km dari Jl. Perkasa, Bambu Kuning, Tenayan Raya.</p>
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -195,13 +195,16 @@
                     <dl class="mt-4 space-y-2 text-sm">
                         <div class="flex justify-between gap-3"><dt class="text-ink/60">Tarif</dt><dd id="sumTarif" class="font-semibold">-</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-ink/60">Berat</dt><dd id="sumKilo" class="font-semibold">-</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-ink/60">Biaya cucian</dt><dd id="sumCucian" class="font-semibold">-</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-ink/60">Pengambilan</dt><dd id="sumAntar" class="font-semibold">-</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-ink/60">Biaya antar-jemput</dt><dd id="sumBiayaAntar" class="font-semibold">-</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-ink/60">Estimasi selesai</dt><dd id="sumEstimasi" class="font-semibold">-</dd></div>
                     </dl>
                     <div class="mt-4 rounded-2xl bg-sun-soft px-4 py-3">
                         <div class="text-xs font-semibold text-ink/60">Perkiraan total</div>
                         <div id="sumTotal" class="font-display text-2xl font-bold text-navy">Rp 0</div>
                     </div>
-                    <p class="mt-3 text-xs text-ink/60">Harga final dihitung otomatis oleh sistem setelah cucian ditimbang. Pembayaran dikonfirmasi oleh admin.</p>
+                    <p class="mt-3 text-xs text-ink/60">Total = berat &times; tarif per kilo + Rp1.000 bila memilih antar-jemput (sekali per pesanan). Harga final dihitung otomatis oleh sistem setelah cucian ditimbang. Pembayaran dikonfirmasi oleh admin.</p>
                     <button type="submit" class="btn btn-sun mt-5 w-full">Kirim pesanan</button>
                 </aside>
             </form>
@@ -378,6 +381,11 @@
     <script>
     (function () {
         const TARIF = @json(Pelanggan::TARIF);
+        const BIAYA_ANTAR = @json(Pelanggan::BIAYA_ANTAR_JEMPUT);
+        const DURASI = @json(Pelanggan::DURASI_JAM);
+        const DURASI_EXPRESS = @json(Pelanggan::DURASI_EXPRESS);
+        const jamLabel = j => (j >= 24 && j % 24 === 0) ? j + ' jam (' + (j / 24) + ' hari)' : j + ' jam';
+        const durasiJam = (jenis, kerja) => jenis === 'laundry express' ? (DURASI_EXPRESS[kerja] || DURASI[jenis]) : (DURASI[jenis] || DURASI['laundry kiloan']);
         const INITIAL_TAB = @json($tab);
         const HAS_SERVER_OLD = {{ old('jenis_laundry') ? 'true' : 'false' }};
         const STATUS_URL = @json(route('portal.status'));
@@ -421,8 +429,12 @@
             const antar = radio('antar_jemput') === '1';
             $('#sumTarif').textContent = rupiah(tarif) + '/kg';
             $('#sumKilo').textContent = kilo + ' kg';
+            const cucian = Math.round(tarif * kilo), biayaAntar = antar ? BIAYA_ANTAR : 0;
+            $('#sumCucian').textContent = rupiah(cucian);
             $('#sumAntar').textContent = antar ? 'Antar-jemput' : 'Antar sendiri';
-            $('#sumTotal').textContent = rupiah(tarif * kilo);
+            $('#sumBiayaAntar').textContent = rupiah(biayaAntar);
+            $('#sumEstimasi').textContent = radio('jenis_laundry') ? jamLabel(durasiJam(radio('jenis_laundry'), radio('jenis_pengerjaan'))) : '-';
+            $('#sumTotal').textContent = rupiah(cucian + biayaAntar);
             box.hidden = !antar; alamat.required = antar;
         }
         form.addEventListener('input', hitung);

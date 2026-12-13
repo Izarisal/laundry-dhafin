@@ -10,7 +10,7 @@
     $jam       = 'Setiap hari, 07.00 - 20.00 WIB';
     $waText    = rawurlencode("Halo {$brand}, saya mau tanya soal layanan laundry.");
     $gmaps = 'https://www.google.com/maps/search/?api=1&query=0.5354278,101.4744856';
-    $map = ['lat' => 0.5354278, 'lng' => 101.4744856, 'km' => 3, 'nama' => $brand, 'alamat' => $alamat, 'gmaps' => $gmaps];
+    $map = ['lat' => 0.5354278, 'lng' => 101.4744856, 'km' => 1.5, 'kmLabel' => '1,5', 'nama' => $brand, 'alamat' => $alamat, 'gmaps' => $gmaps];
 
     $menu = [['#layanan', 'Layanan'], ['#harga', 'Harga'], ['#cara-pesan', 'Cara Pesan'], ['#contact', 'Contact Us']];
 
@@ -36,17 +36,14 @@
 
     $jenisInfo = [
         'laundry kiloan'  => ['label' => 'Kiloan',  'icon' => 'shirt', 'desc' => 'Pakaian harian dicuci per kilo. Estimasi selesai 2 hari.'],
-        'laundry satuan'  => ['label' => 'Satuan',  'icon' => 'tag',   'desc' => 'Item spesial seperti sepatu, tas, karpet & bed cover. Estimasi 3 hari.'],
-        'laundry express' => ['label' => 'Express', 'icon' => 'zap',   'desc' => 'Pengerjaan prioritas, selesai di hari yang sama.'],
+        'laundry satuan'  => ['label' => 'Satuan',  'icon' => 'tag',   'desc' => 'Item spesial seperti bed cover & gorden. Estimasi 3 hari.'],
+        'laundry express' => ['label' => 'Express', 'icon' => 'zap',   'desc' => 'Pengerjaan prioritas. Cuci Aja selesai 6 jam, Cuci Gosok 24 jam (1 hari).'],
     ];
 
     $layanan = [
         ['Kiloan', 'shirt', 'laundry kiloan', ''],
         ['Satuan', 'tag', 'laundry satuan', ''],
         ['Express', 'zap', 'laundry express', ''],
-        ['Sepatu', 'shoe', 'laundry satuan', 'Cuci sepatu'],
-        ['Tas', 'bag', 'laundry satuan', 'Cuci tas'],
-        ['Karpet', 'rug', 'laundry satuan', 'Cuci karpet'],
         ['Bed Cover', 'bed', 'laundry satuan', 'Cuci bed cover'],
         ['Gorden', 'curtain', 'laundry satuan', 'Cuci gorden'],
     ];
@@ -54,8 +51,8 @@
     $keunggulan = [
         ['washer', '1 mesin untuk 1 customer', 'Cucianmu tidak dicampur dengan milik orang lain.'],
         ['users',  'Ditangani tim berpengalaman', 'Tiap jenis bahan punya perlakuan berbeda, dan timnya paham caranya.'],
-        ['zap',    'Express selesai 3 jam', 'Untuk cucian yang dikejar waktu, tanpa mengorbankan kualitas.'],
-        ['truck',  'Antar-jemput radius ' . $map['km'] . ' km', 'Kurir menjemput dan mengantar ke alamatmu di area Tenayan Raya dan sekitarnya.'],
+        ['zap',    'Express mulai 6 jam', 'Cuci Aja selesai 6 jam, Cuci Gosok 24 jam. Untuk cucian yang dikejar waktu, tanpa mengorbankan kualitas.'],
+        ['truck',  'Antar-jemput radius ' . $map['kmLabel'] . ' km', 'Kurir menjemput dan mengantar ke alamatmu di area Tenayan Raya dan sekitarnya.'],
         ['wallet', 'Bayar lewat QRIS, e-wallet, atau transfer', 'Praktis, aman, dan harganya jelas sejak awal.'],
     ];
 
@@ -89,7 +86,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $brand }} - Laundry Antar-Jemput di Tenayan Raya, Pekanbaru</title>
-    <meta name="description" content="{{ $brand }}: laundry kiloan, satuan & express dengan antar-jemput radius {{ $map['km'] }} km di Tenayan Raya, Pekanbaru. Reservasi online, pantau status cucian.">
+    <meta name="description" content="{{ $brand }}: laundry kiloan, satuan & express dengan antar-jemput radius {{ $map['kmLabel'] }} km di Tenayan Raya, Pekanbaru. Reservasi online, pantau status cucian.">
     @include('partials.landing-head')
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 </head>
@@ -168,7 +165,7 @@
 
             <div class="relative mx-auto w-full max-w-sm">
                 <span class="absolute -left-3 top-8 z-10 rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-navy shadow-lift">1 mesin, 1 customer<span class="block font-medium text-ink/60">Tidak dicampur</span></span>
-                <span class="absolute -right-3 bottom-12 z-10 flex items-center gap-2 rounded-2xl bg-sun px-4 py-2.5 text-xs font-bold text-ink shadow-lift">{!! $ic('route', 'h-4 w-4') !!} Antar-jemput {{ $map['km'] }} km</span>
+                <span class="absolute -right-3 bottom-12 z-10 flex items-center gap-2 rounded-2xl bg-sun px-4 py-2.5 text-xs font-bold text-ink shadow-lift">{!! $ic('route', 'h-4 w-4') !!} Antar-jemput {{ $map['kmLabel'] }} km</span>
 
                 <svg viewBox="0 0 400 420" class="w-full drop-shadow-2xl" role="img" aria-label="Ilustrasi mesin cuci front-load">
                     <defs><clipPath id="drum"><circle cx="200" cy="246" r="80"/></clipPath></defs>
@@ -197,7 +194,7 @@
     {{-- Fakta singkat --}}
     <div class="relative z-10 mx-auto -mt-14 max-w-5xl px-4">
         <dl class="grid gap-px overflow-hidden rounded-3xl bg-navy/10 shadow-lift sm:grid-cols-3">
-            @foreach ([['truck', 'Pickup 30 menit', 'setelah pesanan masuk'], ['zap', 'Express 3 jam', 'untuk cucian dikejar waktu'], ['route', 'Radius ' . $map['km'] . ' km', 'area antar-jemput, cek di peta']] as [$i, $t, $s])
+            @foreach ([['truck', 'Pickup 30 menit', 'setelah pesanan masuk'], ['zap', 'Express 6 jam', 'Cuci Gosok 24 jam'], ['route', 'Radius ' . $map['kmLabel'] . ' km', 'area antar-jemput, cek di peta']] as [$i, $t, $s])
                 <div class="flex items-center gap-4 bg-white p-5">
                     <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-mist text-royal">{!! $ic($i) !!}</span>
                     <div><dt class="font-display font-bold text-navy">{{ $t }}</dt><dd class="text-sm text-ink/65">{{ $s }}</dd></div>
@@ -230,12 +227,13 @@
         <div class="mx-auto max-w-6xl px-4">
             <div class="text-center">
                 <h2 class="font-display text-3xl font-extrabold text-navy md:text-4xl">Layanan {{ $brand }}</h2>
-                <p class="mx-auto mt-3 max-w-xl text-ink/70">Dari baju harian sampai karpet dan sepatu. Pilih salah satu untuk langsung mengisi reservasi.</p>
+                <p class="mx-auto mt-3 max-w-xl text-ink/70">Dari baju harian sampai bed cover dan gorden. Pilih salah satu untuk langsung mengisi reservasi.</p>
             </div>
-            <div class="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {{-- flex + justify-center: jumlah card ganjil tetap simetris dan tidak menyisakan sel kosong --}}
+            <div class="mt-12 flex flex-wrap justify-center gap-4">
                 @foreach ($layanan as [$nama, $ikon, $jenis, $catatan])
                     <button type="button" data-jenis="{{ $jenis }}" data-note="{{ $catatan }}"
-                        class="svc group flex flex-col items-center gap-4 rounded-3xl bg-ice p-6 text-center transition hover:-translate-y-1 hover:bg-mist hover:shadow-soft">
+                        class="svc group flex w-[calc(50%-0.5rem)] flex-col items-center gap-4 rounded-3xl bg-ice p-6 text-center transition sm:w-[calc(20%-0.8rem)] hover:-translate-y-1 hover:bg-mist hover:shadow-soft">
                         <span class="grid h-16 w-16 place-items-center rounded-full bg-white text-royal shadow-soft transition group-hover:bg-royal group-hover:text-white">{!! $ic($ikon, 'h-7 w-7') !!}</span>
                         <span class="font-display text-sm font-bold text-navy">{{ $nama }}</span>
                     </button>
@@ -292,6 +290,11 @@
                 </div>
             </div>
 
+            <label class="mt-4 flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" id="calcAntar" checked class="h-4 w-4 rounded border-navy/30">
+                Antar-jemput (+Rp {{ number_format(Pelanggan::BIAYA_ANTAR_JEMPUT, 0, ',', '.') }}, sekali per pesanan)
+            </label>
+
             <div class="mt-6 text-center"><a id="calcOrder" href="#reservasi" class="btn btn-sun">Pesan sekarang</a></div>
         </div>
     </section>
@@ -326,7 +329,7 @@
                     <li>Harga dihitung otomatis dari tarif per kilo.</li>
                     <li>Pesanan hanya bisa dikirim setelah login sebagai pelanggan.</li>
                     <li>Status cucian: Diproses, Selesai, lalu Sudah Diambil.</li>
-                    <li>Pastikan alamatmu ada di dalam area jangkauan {{ $map['km'] }} km (lihat peta di Contact Us).</li>
+                    <li>Pastikan alamatmu ada di dalam area jangkauan {{ $map['kmLabel'] }} km (lihat peta di Contact Us).</li>
                 </ul>
             </div>
 
@@ -409,7 +412,7 @@
 
                     <div data-step="3" class="hidden">
                         <dl class="divide-y divide-navy/10 overflow-hidden rounded-2xl bg-ice text-sm">
-                            @foreach ([['Layanan', 'sum-jenis'], ['Pengerjaan', 'sum-kerja'], ['Berat', 'sum-kilo'], ['Nama', 'sum-nama'], ['No. HP', 'sum-hp'], ['Alamat', 'sum-alamat']] as [$lbl, $id])
+                            @foreach ([['Layanan', 'sum-jenis'], ['Pengerjaan', 'sum-kerja'], ['Berat', 'sum-kilo'], ['Biaya cucian', 'sum-cucian'], ['Biaya antar-jemput', 'sum-antar'], ['Estimasi selesai', 'sum-est'], ['Nama', 'sum-nama'], ['No. HP', 'sum-hp'], ['Alamat', 'sum-alamat']] as [$lbl, $id])
                                 <div class="flex justify-between gap-4 px-4 py-2.5"><dt class="text-ink/60">{{ $lbl }}</dt><dd id="{{ $id }}" class="text-right font-semibold">-</dd></div>
                             @endforeach
                         </dl>
@@ -417,7 +420,7 @@
                             <span class="text-sm font-bold">Estimasi total</span>
                             <span id="sum-total" class="font-display text-2xl font-bold text-navy">Rp 0</span>
                         </div>
-                        <p class="mt-2 text-xs text-ink/60">Harga final dihitung sistem berdasarkan tarif standar.</p>
+                        <p class="mt-2 text-xs text-ink/60">Total = berat &times; tarif per kilo + biaya antar-jemput. Harga final dihitung sistem berdasarkan tarif standar.</p>
 
                         <div class="mt-5">
                             @guest
@@ -525,6 +528,11 @@
     <script>
     (function () {
         const TARIF = @json(Pelanggan::TARIF);
+        const BIAYA_ANTAR = @json(Pelanggan::BIAYA_ANTAR_JEMPUT);   // reservasi landing selalu antar-jemput
+        const DURASI = @json(Pelanggan::DURASI_JAM);
+        const DURASI_EXPRESS = @json(Pelanggan::DURASI_EXPRESS);
+        const jamLabel = j => (j >= 24 && j % 24 === 0) ? j + ' jam (' + (j / 24) + ' hari)' : j + ' jam';
+        const durasiJam = (jenis, kerja) => jenis === 'laundry express' ? (DURASI_EXPRESS[kerja] || DURASI[jenis]) : (DURASI[jenis] || DURASI['laundry kiloan']);
         const JENIS_LABEL = @json(collect(Pelanggan::JENIS_LAUNDRY)->mapWithKeys(fn ($j) => [$j => ($jenisInfo[$j]['label'] ?? ucfirst($j))]));
         const START_STEP = {{ (int) $startStep }};
         const HAS_SERVER_OLD = {{ $resOld ? 'true' : 'false' }};
@@ -542,7 +550,8 @@
         const form = $('#resForm');
         const radio = n => (form.querySelector(`input[name="${n}"]:checked`) || {}).value || '';
         const setRadio = (n, v) => { const el = form.querySelector(`input[name="${n}"][value="${v}"]`); if (el) el.checked = true; };
-        const estimate = () => ((TARIF[radio('jenis_laundry')] || {})[radio('jenis_pengerjaan')] || 0) * (parseFloat(form.total_kilo.value) || 0);
+        const cucian = () => Math.round(((TARIF[radio('jenis_laundry')] || {})[radio('jenis_pengerjaan')] || 0) * (parseFloat(form.total_kilo.value) || 0));
+        const estimate = () => cucian() + BIAYA_ANTAR;
 
         let step = 1;
         const panels = $$('[data-step]', form), dots = $$('.step-dot');
@@ -553,6 +562,9 @@
             $('#sum-nama').textContent = form.nama.value || '-';
             $('#sum-hp').textContent = form.nomor_hp.value || '-';
             $('#sum-alamat').textContent = form.alamat.value || '-';
+            $('#sum-cucian').textContent = rupiah(cucian());
+            $('#sum-antar').textContent = rupiah(BIAYA_ANTAR);
+            $('#sum-est').textContent = jamLabel(durasiJam(radio('jenis_laundry'), radio('jenis_pengerjaan')));
             $('#sum-total').textContent = rupiah(estimate());
         }
         function show(n) {
@@ -609,7 +621,7 @@
         /* ---- Tab harga & kalkulator ---- */
         const tabs = $$('.price-tab'), pPanels = $$('[data-price-panel]');
         let curJenis = tabs[0] ? tabs[0].dataset.priceTab : '';
-        const calcP = $('#calcPengerjaan'), calcK = $('#calcKilo');
+        const calcP = $('#calcPengerjaan'), calcK = $('#calcKilo'), calcA = $('#calcAntar');
         function paintTabs() {
             tabs.forEach(t => {
                 const on = t.dataset.priceTab === curJenis;
@@ -618,10 +630,11 @@
                 t.classList.toggle('bg-ice', !on); t.classList.toggle('text-navy', !on);
             });
             pPanels.forEach(p => p.classList.toggle('hidden', p.dataset.pricePanel !== curJenis));
-            $('#calcTotal').textContent = rupiah(((TARIF[curJenis] || {})[calcP.value] || 0) * (parseFloat(calcK.value) || 0));
+            $('#calcTotal').textContent = rupiah(Math.round(((TARIF[curJenis] || {})[calcP.value] || 0) * (parseFloat(calcK.value) || 0)) + (calcA.checked ? BIAYA_ANTAR : 0));
         }
         tabs.forEach(t => t.addEventListener('click', () => { curJenis = t.dataset.priceTab; paintTabs(); }));
-        [calcP, calcK].forEach(el => el.addEventListener('input', paintTabs));
+        [calcP, calcK, calcA].forEach(el => el.addEventListener('input', paintTabs));
+        calcA.addEventListener('change', paintTabs);
         $('#calcOrder').addEventListener('click', () => {
             setRadio('jenis_laundry', curJenis); setRadio('jenis_pengerjaan', calcP.value);
             if (calcK.value) form.total_kilo.value = calcK.value;
@@ -656,7 +669,7 @@
         L.marker([MAP.lat, MAP.lng], { icon: pin, title: MAP.nama, alt: 'Lokasi ' + MAP.nama }).addTo(map).bindPopup(pop);
 
         const legend = L.control({ position: 'bottomleft' });
-        legend.onAdd = () => { const d = L.DomUtil.create('div', 'dl-legend'); d.innerHTML = '<i></i>Area Jangkauan Layanan Antar-Jemput ' + MAP.nama + ' (radius ' + MAP.km + ' km)'; return d; };
+        legend.onAdd = () => { const d = L.DomUtil.create('div', 'dl-legend'); d.innerHTML = '<i></i>Area Jangkauan Layanan Antar-Jemput ' + MAP.nama + ' (radius ' + MAP.kmLabel + ' km)'; return d; };
         legend.addTo(map);
 
         map.on('click', () => map.scrollWheelZoom.enable());

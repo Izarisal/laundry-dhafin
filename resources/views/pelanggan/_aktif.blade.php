@@ -32,6 +32,11 @@
             </div>
             <div class="text-right">
                 <p class="font-display text-xl font-bold text-navy">Rp {{ number_format($p->total_harga, 0, ',', '.') }}</p>
+                @php $rincian = $p->rincianBiaya(); @endphp
+                @if ($rincian && $rincian['antar_jemput'] > 0)
+                    <p class="text-xs text-ink/60">Cucian Rp {{ number_format($rincian['cucian'], 0, ',', '.') }} + antar-jemput Rp {{ number_format($rincian['antar_jemput'], 0, ',', '.') }}</p>
+                @endif
+                <p class="text-xs text-ink/60">Estimasi selesai {{ $p->batasWaktu()->format('d/m/Y H:i') }}</p>
                 <span class="mt-1 inline-block rounded-full px-3 py-1 text-xs font-bold {{ $bayar($p->status_bayar) }}">{{ $p->status_bayar }}</span>
                 <div class="mt-2">@include('pelanggan._bayar-aksi', ['p' => $p])</div>
             </div>
