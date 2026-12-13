@@ -178,6 +178,16 @@ a { color: var(--dl-navy); }
 .dl-pay--menunggu { background: var(--dl-amber-soft); color: #78350F; }
 .dl-pay--belum { background: var(--dl-red-soft); color: var(--dl-red); }
 
+/* ---------- Prioritas pengerjaan: sisa waktu & highlight baris ---------- */
+.dl-sla { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.dl-sla--terlambat { background: var(--dl-red); color: #fff; }
+.dl-sla--kritis { background: var(--dl-red-soft); color: var(--dl-red); }
+.dl-sla--segera { background: var(--dl-amber-soft); color: #78350F; }
+.dl-sla--longgar { background: var(--dl-green-soft); color: var(--dl-green); }
+.dl-sla--selesai { background: #F1F5F9; color: var(--dl-muted); }
+.table tr.dl-row--urgent > td { background: #FEF2F2; }
+.table tr.dl-row--urgent > td:first-child { box-shadow: inset 3px 0 0 var(--dl-red); }
+
 /* ---------- Reskin Bootstrap / Volt (CRUD pesanan, user, portal pelanggan) ---------- */
 .card.shadow, .shadow { box-shadow: var(--dl-shadow) !important; }
 .card-header { background: #F8FAFC !important; border-bottom: 1px solid var(--dl-line) !important; }
@@ -238,9 +248,22 @@ a { color: var(--dl-navy); }
 .dl-chip:hover { color: var(--dl-ink); text-decoration: none; }
 .dl-chip.is-active { border-color: var(--dl-navy); color: var(--dl-navy); font-weight: 700; }
 .dl-chip.is-alert:not(.is-active) { background: var(--dl-amber-soft); border-color: var(--dl-amber); color: #78350F; }
+.dl-chip.is-urgent:not(.is-active) { background: var(--dl-red-soft); border-color: #FCA5A5; color: var(--dl-red); }
 .dl-chip__n { font-variant-numeric: tabular-nums; font-size: .72rem; font-weight: 700; }
 .dl-chip:focus-visible { outline: 3px solid var(--dl-navy); outline-offset: 2px; }
 .dl-tolak summary { cursor: pointer; font-size: .8rem; font-weight: 700; color: var(--dl-red); }
+
+/* ---------- Dropdown Filter (Data Pesanan) ---------- */
+.card.dl-card--filter { overflow: visible; } /* agar menu dropdown tidak terpotong kartu */
+.dl-filter-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.dl-filter-btn__n { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 999px; background: var(--dl-navy); color: #fff; font-size: .7rem; font-weight: 700; }
+.dl-filter-menu { min-width: 270px; }
+.dl-filter-menu .dropdown-header { padding: .4rem .75rem .2rem; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dl-muted); }
+.dl-filter-menu .dropdown-divider { margin: .4rem -.4rem; border-top: 1px solid var(--dl-line); opacity: 1; }
+.dl-filter-item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--dl-ink); }
+.dl-filter-item.is-active, .dl-filter-item.is-active:hover { background: var(--dl-sky); color: var(--dl-navy); font-weight: 700; }
+.dl-chip__n.is-alert { color: #B45309; }
+.dl-chip__n.is-urgent { color: var(--dl-red); }
 
 /* ---------- Tab (partials/tabs.blade.php) ---------- */
 .dl-tabs { display: flex; gap: .25rem; margin: 0 0 1.25rem; border-bottom: 1px solid var(--dl-line); overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }
